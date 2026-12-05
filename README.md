@@ -1,15 +1,15 @@
-# FlowSSM — Continuous-Time Selective State-Space Foundation Model for High-Frequency Order Flow
+# FlowSSM: Continuous-Time Selective State-Space Foundation Model for High-Frequency Order Flow
 
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/flowssm_arxiv.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**FlowSSM** is a self-supervised continuous-time order-flow foundation model built on a $\Delta t$-conditioned **Selective State-Space Model (SSM)** with exact **unit-DC-gain Zero-Order Hold (ZOH)** discretization, pretrained jointly with an intensity-free **Marked Temporal Point Process (MTPP)**, multi-horizon **Market-JEPA**, label-free multi-horizon stream summaries, and **VICReg** variance–covariance regularization.
+**FlowSSM** is a self-supervised continuous-time order-flow foundation model built on a $\Delta t$-conditioned **Selective State-Space Model (SSM)** with exact **unit-DC-gain Zero-Order Hold (ZOH)** discretization, pretrained jointly with an intensity-free **Marked Temporal Point Process (MTPP)**, multi-horizon **Market-JEPA**, label-free multi-horizon stream summaries, and **VICReg** variance-covariance regularization.
 
 ---
 
 ## Key Results (40.97M Held-Out Events across 24 Full-Day Shards)
 
-Pretrained for 8 hours on an NVIDIA A40 (`4.58 GB` peak VRAM, `2.73M` params) across 8 Binance USD-M futures pairs (`BTC, ETH, BNB, XRP, DOGE, ADA, LINK, AVAX`; Jan 6–10, 2025) **without symbol identifiers**, and evaluated across **8 full days** (5 days Jan 2025 + **3 days Dec 2026 — 23 months out-of-time, zero retraining!**) on `BTCUSDT` and zero-shot unseen `SUIUSDT` & `SOLUSDT`:
+Pretrained for 8 hours on an NVIDIA A40 (`4.58 GB` peak VRAM, `2.73M` params) across 8 Binance USD-M futures pairs (`BTC, ETH, BNB, XRP, DOGE, ADA, LINK, AVAX`; Jan 6 to 10, 2025) **without symbol identifiers**, and evaluated across **8 full days** (5 days Jan 2025 + **3 days Dec 2026 (23 months out-of-time, zero retraining)**) on `BTCUSDT` and zero-shot unseen `SUIUSDT` & `SOLUSDT`:
 
 | Symbol (8 Days) | Model | Vol-60s IC (Mean ± SD) | Vol $R^2$ | Count-5s IC | Dec-2026 Vol IC (23mo OOT) |
 |---|---|---:|---:|---:|---:|

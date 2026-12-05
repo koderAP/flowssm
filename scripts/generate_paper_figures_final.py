@@ -110,7 +110,7 @@ def plot_fig1_multiday_8d() -> None:
     ax1.legend(loc="upper left", ncol=2, fontsize=6.6, handlelength=1.2, columnspacing=0.8)
 
     # Right: Jan-2025 (6-10d OOT) vs Dec-2026 (23-Month OOT) regime stability
-    regimes = ["Jan 2025\n(6–10d OOT)", "Dec 2026\n(23-Mo OOT)"]
+    regimes = ["Jan 2025\n(6-10d OOT)", "Dec 2026\n(23-Mo OOT)"]
     xr = np.arange(2)
     for mkey, label, col, marker in [
         ("flowssm", "FlowSSM", C_SSM, "o"),
@@ -145,8 +145,8 @@ def plot_fig2_scaling_and_volcal() -> None:
     sui_ic = [r["vol_60s"]["ic"] for r in sc["sui_unseen"]]
     btc_ic = [r["vol_60s"]["ic"] for r in sc["btc_oot"]]
 
-    ax1.plot(steps, btc_ic, "o-", color=C_SSM, lw=2.0, ms=4.5, label="FlowSSM — BTC (OOT)")
-    ax1.plot(steps, sui_ic, "s-", color="#56B4E9", lw=2.0, ms=4.5, label="FlowSSM — SUI (Unseen)")
+    ax1.plot(steps, btc_ic, "o-", color=C_SSM, lw=2.0, ms=4.5, label="FlowSSM : BTC (OOT)")
+    ax1.plot(steps, sui_ic, "s-", color="#56B4E9", lw=2.0, ms=4.5, label="FlowSSM : SUI (Unseen)")
     ax1.axhline(ts_sui["tasks"]["vol_60s"]["har"]["ic"], color=C_HAR, ls="--", lw=1.2, label="Fixed-Clock HAR (SUI)")
     ax1.axhline(0.2815, color=C_LGB, ls=":", lw=1.5, label="LightGBM 20 feats (BTC)")
     ax1.set_xlabel("Self-Supervised Pretraining Steps ($\\times 10^3$)")
