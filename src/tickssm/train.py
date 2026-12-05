@@ -105,6 +105,8 @@ def main() -> None:
     parser.add_argument("--val-every", type=int, default=500, help="Run validation + checkpoint every N global steps")
     parser.add_argument("--save-every", type=int, default=0, help="Save milestone checkpoint every N steps (0 = off)")
     parser.add_argument("--lr-decay-steps", type=int, default=0, help="Cosine LR decay horizon in steps (0 = epochs * steps_per_epoch)")
+    parser.add_argument("--v2", action="store_true", help="Enable TickSSM v2: 9-dim vol-normalized inputs + ultra-slow decay a_min=1e-4")
+    parser.add_argument("--balanced-shards", action="store_true", help="Use inverse-sqrt shard-balanced sampling for multi-market pretraining")
     args = parser.parse_args()
 
     device = resolve_device(args.device)
@@ -121,15 +123,21 @@ def main() -> None:
     shards = discover_shards(args.data_dir)
     print(f"Using device={device} (bf16={args.bf16}) | found {len(shards)} shard(s)", flush=True)
 
-    train_ds = OrderFlowSequenceDataset(shards, seq_len=args.seq_len, stride=args.stride, split="train")
-    val_ds = OrderFlowSequenceDataset(shards, seq_len=args.seq_len, stride=args.stride, split="val")
-    print(f"Windows: train={len(train_ds):,}, val={len(val_ds):,}", flush=True)
+    train_ds = OrderFlowSequenceDataset(shards, seq_len=args.seq_len, stride=args.stride, split="train", use_v2_features=args.v2)
+    val_ds = OrderFlowSequenceDataset(shards, seq_len=args.seq_len, stride=args.stride, split="val", use_v2_features=args.v2)
+    print(f"Windows: train={len(train_ds):,}, val={len(val_ds):,} (v2={args.v2}, balanced={args.balanced_shards})", flush=True)
 
     pin = device.type == "cuda"
+    sampler = None
+    if args.balanced_shards:
+        from torch.utils.data import WeightedRandomSampler
+        weights = train_ds.sample_weights(power=0.5)
+        sampler = WeightedRandomSampler(weights, num_samples=len(train_ds), replacement=True)
     train_loader = DataLoader(
         train_ds,
         batch_size=args.batch_size,
-        shuffle=True,
+        shuffle=(sampler is None),
+        sampler=sampler,
         drop_last=True,
         num_workers=args.num_workers,
         pin_memory=pin,
@@ -144,8 +152,10 @@ def main() -> None:
     )
 
     horizons = tuple(h for h in args.jepa_horizons if h < args.seq_len)
+    in_feats = 9 if args.v2 else 6
     if args.arch == "transformer":
         cfg = EventTransformerConfig(
+            in_features=in_feats,
             d_model=args.d_model,
             n_layers=args.n_layers,
             max_seq_len=max(args.seq_len, 1024),
@@ -154,11 +164,13 @@ def main() -> None:
         model = EventTransformer(cfg).to(device)
     else:
         cfg = FlowSSMConfig(
+            in_features=in_feats,
             d_model=args.d_model,
             n_layers=args.n_layers,
             d_state=args.d_state,
             jepa_horizons=horizons,
             grad_checkpoint=args.grad_checkpoint,
+            a_min=1e-4 if args.v2 else 0.005,
         )
         model = FlowSSM(cfg).to(device)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)

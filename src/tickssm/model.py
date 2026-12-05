@@ -39,6 +39,7 @@ class FlowSSMConfig:
     vicreg_weight: float = 1.0
     ema_decay: float = 0.99
     grad_checkpoint: bool = False
+    a_min: float = 0.005
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -85,6 +86,7 @@ class FlowSSMBackbone(nn.Module):
                     d_conv=config.d_conv,
                     expand=config.expand,
                     dropout=config.dropout,
+                    a_min=config.a_min,
                 )
                 for _ in range(config.n_layers)
             ]

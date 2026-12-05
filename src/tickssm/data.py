@@ -73,8 +73,12 @@ class BinaryShard:
         return np.column_stack([sl[name] for name in CAUSAL_FEATURE_NAMES]).astype(np.float32, copy=False)
 
 
-def build_event_inputs(ev: np.ndarray) -> dict[str, torch.Tensor]:
-    """Convert a slice of TradeEventRecord structured array into model input tensors."""
+def build_event_inputs(
+    ev: np.ndarray,
+    feat: np.ndarray | None = None,
+    use_v2_features: bool = False,
+) -> dict[str, torch.Tensor]:
+    """Convert a slice of TradeEventRecord (+ optional CausalFeatureRow for v2) into model inputs."""
     log_dt = np.asarray(ev["log_dt"], dtype=np.float32)
     side = np.asarray(ev["side"], dtype=np.float32)
     log_size = np.asarray(ev["log_size"], dtype=np.float32)
@@ -82,18 +86,23 @@ def build_event_inputs(ev: np.ndarray) -> dict[str, torch.Tensor]:
     dprice_ticks = np.asarray(ev["dprice_ticks"], dtype=np.float32)
     log_ret_bps = np.asarray(ev["log_return_bps"], dtype=np.float32)
 
-    # Scale heavy-tailed tick/return features softly for stable neural inputs
-    x = np.stack(
-        [
-            log_dt,
-            side,
-            log_size,
-            z_log_size,
-            np.arcsinh(dprice_ticks),
-            np.arcsinh(log_ret_bps),
-        ],
-        axis=-1,
-    )
+    cols = [
+        log_dt,
+        side,
+        log_size,
+        z_log_size,
+        np.arcsinh(dprice_ticks),
+        np.arcsinh(log_ret_bps),
+    ]
+    if use_v2_features:
+        if feat is None:
+            raise ValueError("use_v2_features=True requires CausalFeatureRow slice `feat`")
+        vol_30s = np.maximum(np.asarray(feat["vol_30s"], dtype=np.float32), 0.0)
+        vol_300s = np.maximum(np.asarray(feat["vol_300s"], dtype=np.float32), 0.0)
+        norm_ret = np.arcsinh(log_ret_bps / (vol_300s + 1.0))
+        cols.extend([norm_ret, np.log1p(vol_30s), np.log1p(vol_300s)])
+
+    x = np.stack(cols, axis=-1)
     return {
         "x": torch.from_numpy(x),
         "log_dt": torch.from_numpy(log_dt[:, None].copy()),
@@ -118,17 +127,21 @@ class OrderFlowSequenceDataset(Dataset):
         train_frac: float = 0.7,
         val_frac: float = 0.15,
         embargo_events: int = 2048,
+        use_v2_features: bool = False,
     ) -> None:
         self.shards = [BinaryShard(d) for d in shard_dirs]
         self.seq_len = seq_len
+        self.use_v2_features = use_v2_features
         self.index: list[tuple[int, int]] = []
+        self.shard_window_counts: list[int] = [0] * len(self.shards)
 
         for shard_idx, shard in enumerate(self.shards):
             n = len(shard)
+            emb = min(embargo_events, max(100, int(0.02 * n)))
             t_end = int(n * train_frac)
-            v_start = min(n, t_end + embargo_events)
+            v_start = min(n, t_end + emb)
             v_end = min(n, int(n * (train_frac + val_frac)))
-            te_start = min(n, v_end + embargo_events)
+            te_start = min(n, v_end + emb)
 
             if split == "train":
                 start, end = 0, t_end
@@ -143,11 +156,19 @@ class OrderFlowSequenceDataset(Dataset):
 
             for pos in range(start, max(start, end - seq_len), stride):
                 self.index.append((shard_idx, pos))
+                self.shard_window_counts[shard_idx] += 1
+
+    def sample_weights(self, power: float = 0.5) -> torch.DoubleTensor:
+        """Inverse-sqrt shard-size weights so smaller markets (equities/Gold/FX) get balanced gradient share."""
+        weights = [1.0 / (max(self.shard_window_counts[s_idx], 1) ** power) for s_idx, _ in self.index]
+        return torch.tensor(weights, dtype=torch.double)
 
     def __len__(self) -> int:
         return len(self.index)
 
     def __getitem__(self, idx: int) -> dict[str, torch.Tensor]:
         shard_idx, pos = self.index[idx]
-        ev = self.shards[shard_idx].events[pos : pos + self.seq_len]
-        return build_event_inputs(ev)
+        shard = self.shards[shard_idx]
+        ev = shard.events[pos : pos + self.seq_len]
+        feat = shard.features[pos : pos + self.seq_len] if self.use_v2_features else None
+        return build_event_inputs(ev, feat=feat, use_v2_features=self.use_v2_features)

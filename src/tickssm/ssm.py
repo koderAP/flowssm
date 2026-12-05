@@ -86,6 +86,7 @@ class ContinuousTimeSSMBlock(nn.Module):
         d_conv: int = 4,
         expand: int = 2,
         dropout: float = 0.0,
+        a_min: float = 0.005,
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -113,9 +114,9 @@ class ContinuousTimeSSMBlock(nn.Module):
         self.B_proj = nn.Linear(self.d_inner, d_state, bias=False)
         self.C_proj = nn.Linear(self.d_inner, d_state, bias=False)
 
-        # Multi-scale decay rates A_log spanning slow regime modes (0.005) to fast tick modes (2.0)
-        # so the state naturally retains both 300s volatility regimes and millisecond bursts.
-        a_init = torch.exp(torch.linspace(math.log(0.005), math.log(2.0), d_state))
+        # Multi-scale decay rates A_log spanning ultra-slow regime modes (a_min) to fast tick modes (2.0)
+        # v1 uses a_min=0.005; v2 extends down to a_min=1e-4 to survive 10-60s gaps on sparse venues.
+        a_init = torch.exp(torch.linspace(math.log(a_min), math.log(2.0), d_state))
         a_init = a_init.unsqueeze(0).repeat(self.d_inner, 1)
         self.A_log = nn.Parameter(torch.log(a_init))
         self.D_skip = nn.Parameter(torch.ones(self.d_inner))
