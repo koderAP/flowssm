@@ -13,6 +13,7 @@ from torch.utils.data import DataLoader
 
 from flowssm.data import OrderFlowSequenceDataset
 from flowssm.model import FlowSSM, FlowSSMConfig
+from flowssm.transformer_model import EventTransformer, EventTransformerConfig
 
 
 def resolve_device(requested: str) -> torch.device:
@@ -88,11 +89,13 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--arch", type=str, default="ssm", choices=["ssm", "transformer"])
     parser.add_argument("--d-model", type=int, default=192)
     parser.add_argument("--n-layers", type=int, default=6)
     parser.add_argument("--d-state", type=int, default=16)
     parser.add_argument("--jepa-horizons", type=int, nargs="+", default=[16, 64, 192, 384])
     parser.add_argument("--max-steps", type=int, default=0, help="Optional cap on steps per epoch (0 = full)")
+    parser.add_argument("--max-total-steps", type=int, default=0, help="Hard cap on total global optimizer steps (0 = unlimited)")
     parser.add_argument("--max-hours", type=float, default=0.0, help="Wall-clock training limit in hours (0 = unlimited)")
     parser.add_argument("--max-vram-gb", type=float, default=0.0, help="Hard CUDA VRAM cap in GB (0 = no cap)")
     parser.add_argument("--bf16", action="store_true", help="Use BF16 AMP on CUDA")
@@ -141,16 +144,25 @@ def main() -> None:
     )
 
     horizons = tuple(h for h in args.jepa_horizons if h < args.seq_len)
-    cfg = FlowSSMConfig(
-        d_model=args.d_model,
-        n_layers=args.n_layers,
-        d_state=args.d_state,
-        jepa_horizons=horizons,
-        grad_checkpoint=args.grad_checkpoint,
-    )
-    model = FlowSSM(cfg).to(device)
+    if args.arch == "transformer":
+        cfg = EventTransformerConfig(
+            d_model=args.d_model,
+            n_layers=args.n_layers,
+            max_seq_len=max(args.seq_len, 1024),
+            jepa_horizons=horizons,
+        )
+        model = EventTransformer(cfg).to(device)
+    else:
+        cfg = FlowSSMConfig(
+            d_model=args.d_model,
+            n_layers=args.n_layers,
+            d_state=args.d_state,
+            jepa_horizons=horizons,
+            grad_checkpoint=args.grad_checkpoint,
+        )
+        model = FlowSSM(cfg).to(device)
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    print(f"FlowSSM trainable parameters: {n_params:,} | JEPA horizons: {horizons}", flush=True)
+    print(f"[{args.arch}] trainable parameters: {n_params:,} | JEPA horizons: {horizons}", flush=True)
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-2)
     steps_per_epoch = args.max_steps if args.max_steps > 0 else max(len(train_loader), 1)
@@ -205,6 +217,10 @@ def main() -> None:
 
         for step_idx, batch in enumerate(train_loader, start=1):
             if args.max_steps > 0 and step_idx > args.max_steps:
+                break
+            if args.max_total_steps > 0 and global_step >= args.max_total_steps:
+                print(f"[Global step limit reached: {args.max_total_steps}]", flush=True)
+                stop_early = True
                 break
             if (time.perf_counter() - train_start) >= max_sec:
                 print(f"[Time limit reached: {args.max_hours:.2f}h at step {global_step}]", flush=True)

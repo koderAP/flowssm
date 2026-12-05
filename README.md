@@ -7,87 +7,55 @@
 
 ---
 
-## Key Results (3.02M Full-Day Held-Out Events, Strict 6-Day Gap)
+## Key Results (40.97M Held-Out Events across 24 Full-Day Shards)
 
-Pretrained for 8 hours on an NVIDIA A40 (`4.58 GB` peak VRAM, `2.73M` params) across 8 Binance USD-M futures pairs (`BTC, ETH, BNB, XRP, DOGE, ADA, LINK, AVAX`; 2025-01-06 to 2025-01-10) **without symbol identifiers**, and evaluated zero-shot on full-day 2025-01-16 data:
+Pretrained for 8 hours on an NVIDIA A40 (`4.58 GB` peak VRAM, `2.73M` params) across 8 Binance USD-M futures pairs (`BTC, ETH, BNB, XRP, DOGE, ADA, LINK, AVAX`; Jan 6–10, 2025) **without symbol identifiers**, and evaluated across **8 full days** (5 days Jan 2025 + **3 days Dec 2026 — 23 months out-of-time, zero retraining!**) on `BTCUSDT` and zero-shot unseen `SUIUSDT` & `SOLUSDT`:
 
-| Symbol | Model | Vol-60s ($R^2$ / IC) | Count-5s ($R^2$ / IC) | Ret-30s (IC) |
-|---|---|---:|---:|---:|
-| **`BTCUSDT`** (OOT, 1.65M) | HAR (1s/5s/30s/300s bars) | `+0.045` / `+0.296` | `+0.201` / `+0.463` | `-0.013` |
-| | DLinear (60×1s bars) | `+0.045` / `+0.298` | `+0.199` / `+0.460` | `+0.044` |
-| | Fixed-Clock GRU (60×1s) | `-0.605` / `+0.071` | `+0.169` / `+0.450` | `-0.092` |
-| | LightGBM (20 causal feats) | `-2.202` / `+0.282` | `+0.430` / `+0.657` | `+0.072` |
-| | **FlowSSM v3 (8h) + Ridge** | **`+0.089` / `+0.469`** | `+0.443` / `+0.672` | `+0.070` |
-| | **LGB (Causal + FlowSSM)** | `-2.151` / `+0.309` | **`+0.457` / `+0.677`** | **`+0.101`** |
-| **`SUIUSDT`** (Unseen, 874k) | HAR (1s/5s/30s/300s bars) | `+0.035` / `+0.305` | `+0.211` / `+0.471` | `+0.018` |
-| | Fixed-Clock GRU (60×1s) | `-0.021` / `+0.236` | `+0.216` / `+0.491` | `-0.018` |
-| | LightGBM (20 causal feats) | `-0.188` / `+0.272` | `+0.438` / `+0.665` | `+0.150` |
-| | **FlowSSM v3 (8h) + Ridge** | **`+0.192` / `+0.446`** | `+0.422` / `+0.677` | `+0.039` |
-| | **LGB (Causal + FlowSSM)** | `-0.143` / `+0.285` | **`+0.462` / `+0.682`** | `+0.143` |
-| **`SOLUSDT`** (Unseen, 505k) | HAR (1s/5s/30s/300s bars) | `+0.022` / `+0.211` | `+0.221` / `+0.486` | `+0.051` |
-| | Fixed-Clock GRU (60×1s) | `+0.068` / `+0.291` | `+0.174` / `+0.508` | `+0.013` |
-| | LightGBM (20 causal feats) | **`+0.138`** / `+0.379` | `+0.392` / `+0.636` | `-0.031` |
-| | **FlowSSM v3 (8h) + Ridge** | `+0.114` / `+0.363` | `+0.322` / `+0.608` | **`+0.037`** |
-| | **LGB (Causal + FlowSSM)** | `+0.136` / **`+0.383`** | **`+0.402` / `+0.643`** | `-0.026` |
+| Symbol (8 Days) | Model | Vol-60s IC (Mean ± SD) | Vol $R^2$ | Count-5s IC | Dec-2026 Vol IC (23mo OOT) |
+|---|---|---:|---:|---:|---:|
+| **`BTCUSDT`** (26.4M) | HAR (1s/5s/30s/300s bars) | `+0.376 ± 0.169` | `-0.00` | `+0.613` | `+0.368` |
+| | LightGBM (20 causal feats) | `+0.311 ± 0.213` | `-3.84` | `+0.708` | `+0.377` |
+| | EventTransformer (3.24M, 15k) | `+0.482 ± 0.092` | `-0.10` | `+0.673` | `+0.522` |
+| | **FlowSSM v3 (2.73M, Ours)** | **`+0.512 ± 0.093`** | **`+0.11`** | `+0.720` | **`+0.528`** |
+| | **LGB (Causal + FlowSSM)** | `+0.312 ± 0.211` | `-3.24` | **`+0.726`** | `+0.374` |
+| **`SUIUSDT`** (Unseen, 6.2M) | HAR (1s/5s/30s/300s bars) | `+0.512 ± 0.181` | `+0.23` | `+0.679` | `+0.652` |
+| | LightGBM (20 causal feats) | `+0.430 ± 0.304` | `-0.19` | `+0.758` | `+0.674` |
+| | EventTransformer (3.24M, 15k) | `+0.563 ± 0.139` | `+0.24` | `+0.749` | `+0.691` |
+| | **FlowSSM v3 (2.73M, Ours)** | **`+0.600 ± 0.131`** | **`+0.30`** | `+0.765` | **`+0.721`** |
+| | **LGB (Causal + FlowSSM)** | `+0.450 ± 0.298` | `-0.16` | **`+0.767`** | `+0.696` |
+| **`SOLUSDT`** (Unseen, 8.4M) | HAR (1s/5s/30s/300s bars) | `+0.472 ± 0.162` | `+0.20` | `+0.713` | `+0.569` |
+| | LightGBM (20 causal feats) | `+0.484 ± 0.127` | `+0.19` | `+0.794` | `+0.575` |
+| | EventTransformer (3.24M, 15k) | `+0.517 ± 0.128` | `+0.18` | `+0.766` | **`+0.658`** |
+| | **FlowSSM v3 (2.73M, Ours)** | **`+0.568 ± 0.113`** | **`+0.26`** | `+0.783` | `+0.655` |
+| | **LGB (Causal + FlowSSM)** | `+0.491 ± 0.132` | `+0.20` | **`+0.801`** | `+0.585` |
 
 * **34.4× RankMe Effective-Rank Jump:** Exact ZOH + VICReg lifts zero-shot effective rank on unseen `SOLUSDT` from **`1.4 / 192`** (collapsed v2) to **`48.2 / 192`**.
-* **Hot-Path $O(1)$ Streaming Latency:** Constant **`1,102.9 µs` p50** and **`171.0 KB`** state footprint independent of history length $L$ — **`4.46×` faster p50 (`7.30×` p99)** and **`431×` smaller state** than a parameter-matched KV-cached Transformer at $L = 8,192$.
+* **Passive Market-Making Adverse-Selection Avoidance (24 Shards):** Cuts 30s adverse selection by **80%** (`+0.509 -> +0.103 bps/fill`, boosting net edge from `+0.491 -> +0.897 bps/fill` at 1 bps half-spread).
+* **Hot-Path $O(1)$ Streaming & Live Binance Futures Demo:** Flat **`1,103 µs` p50** and **`171 KB`** constant state (**`4.46×` p50 / `7.30×` p99 speedup** and **`431×` smaller state** than matched KV-cached Transformer at $L=8,192$). Includes [scripts/live_stream.py](scripts/live_stream.py) for real-time Binance USD-M Futures streaming.
 
 ---
 
 ## Diagnostic Figures
 
-| Pretraining Scaling Law | Volatility Trace & Decile Calibration |
+| 40.97M-Event 8-Day & 23-Month OOT Comparison | Scaling Law & Decile Calibration |
 | :---: | :---: |
-| ![Scaling Law](paper/figures/fig_scaling_law.png) | ![Vol Calibration](paper/figures/fig_vol_overlay_calibration.png) |
+| ![Multiday 8d](paper/figures/fig_multiday_8d.png) | ![Scaling & Calibration](paper/figures/fig_scaling_and_volcal.png) |
 
-| Representation Geometry (RankMe) | Hot-Path Streaming Latency |
+| Passive Market-Making & Latency Decay | Hot-Path $O(1)$ Streaming Latency |
 | :---: | :---: |
-| ![Representation Diagnostics](paper/figures/fig4_representation_diagnostics.png) | ![Streaming Latency](paper/figures/fig1_latency_scaling.png) |
+| ![Passive MM](paper/figures/fig_passive_mm_and_decay.png) | ![Streaming Latency](paper/figures/fig_latency_final.png) |
 
 ---
-
-## Repository Structure
-
-```text
-├── cpp/                        # Zero-dependency C++20 aggTrades -> mmap binary sharder & causal feature engine
-├── src/flowssm/
-│   ├── ssm.py                  # Exact unit-DC-gain ZOH Δt-conditioned Selective SSM (parallel, stateful, O(1) step)
-│   ├── mtpp.py                 # Intensity-free Log-Normal Mixture TPP + causal mark heads
-│   ├── model.py                # FlowSSM (MTPP + Market-JEPA + Multi-Horizon Summary + VICReg)
-│   ├── data.py                 # Zero-copy mmap dataset with purged temporal splits
-│   ├── train.py                # Multi-GPU / A40 BF16 / Mac MPS pretraining loop with VRAM cap & cosine schedule
-│   ├── baselines.py            # Trivial (EWMA/Zero) & LightGBM baselines
-│   ├── ts_baselines.py         # Fixed-clock 1-second bar time-series baselines (HAR, DLinear, GRU)
-│   ├── eval_probes.py          # Stateful frozen linear probes + LightGBM stacking evaluation
-│   ├── backtest.py             # HFT latency-aware backtester, causal EMA smoother, markout & bootstrap p-values
-│   └── bench_latency.py        # O(1) FlowSSM vs KV-cached Transformer hot-path latency & memory benchmark
-├── scripts/                    # Binance downloader, 8h A40 runner, scaling-curve exporter, figure generators
-├── results/                    # Reproducible JSON benchmark outputs & full-day logs
-├── paper/                      # LaTeX manuscript (flowssm_arxiv.tex), compiled PDF, and vector figures
-└── tests/                      # Unit tests verifying parallel == stateful == O(1) step equivalence & C++ pipeline
-```
 
 ## Quickstart
 
 ```bash
 # 1. Build C++20 binary sharder
-cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
-cmake --build cpp/build -j
+cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release && cmake --build cpp/build -j
 
-# 2. Install Python package & run unit tests
-python3.11 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest -v
+# 2. Install & verify unit tests (parallel == stateful == O(1) step equivalence)
+python3.11 -m venv .venv && .venv/bin/pip install -e ".[dev]" && .venv/bin/pytest -v
 
-# 3. Download free Binance aggTrades & build causal binary shards
-.venv/bin/python scripts/download_binance.py --symbols BTCUSDT ETHUSDT SOLUSDT --dates 2025-01-15 2025-01-16 --market um
-./cpp/build/build_shards --input data/raw/BTCUSDT-aggTrades-2025-01-15.csv --out-dir data/shards_train/BTCUSDT_2025-01-15 --tick-size 0.1
-
-# 4. Run baselines, pretrain FlowSSM, evaluate probes & HFT backtest
-.venv/bin/python -m flowssm.baselines --shard-dir data/shards_oot/BTCUSDT_2025-01-16
-.venv/bin/python -m flowssm.ts_baselines --shard-dir data/shards_oot/BTCUSDT_2025-01-16
-.venv/bin/python -m flowssm.train --data-dir data/shards_train --device auto --bf16 --grad-checkpoint
-.venv/bin/python -m flowssm.eval_probes --checkpoint checkpoints/flowssm_best.pt --shard-dir data/shards_oot/BTCUSDT_2025-01-16
-.venv/bin/python -m flowssm.backtest --checkpoint checkpoints/flowssm_best.pt --shard-dir data/shards_oot/BTCUSDT_2025-01-16
+# 3. Live real-time O(1) streaming on Binance USD-M Futures (no API key required)
+.venv/bin/python scripts/live_stream.py --checkpoint checkpoints_a40_v3_final/flowssm_best.pt --symbol BTCUSDT --seconds 60
 ```

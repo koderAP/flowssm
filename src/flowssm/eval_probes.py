@@ -23,29 +23,53 @@ from flowssm.baselines import eval_regression, purged_split_indices
 from flowssm.data import BinaryShard, build_event_inputs
 from flowssm.model import FlowSSM, FlowSSMConfig
 from flowssm.train import resolve_device
+from flowssm.transformer_model import EventTransformer, EventTransformerConfig
+
+
+def load_pretrained_model(
+    ckpt: dict,
+    device: torch.device,
+    random_init: bool = False,
+) -> tuple[torch.nn.Module, str]:
+    arch = ckpt["config"].get("arch", "ssm")
+    torch.manual_seed(0)
+    if arch == "transformer":
+        cfg = EventTransformerConfig.from_dict(ckpt["config"])
+        model: torch.nn.Module = EventTransformer(cfg).to(device)
+    else:
+        cfg = FlowSSMConfig.from_dict(ckpt["config"])
+        model = FlowSSM(cfg).to(device)
+    if not random_init:
+        model.load_state_dict(ckpt["model_state_dict"])
+    model.eval()
+    return model, arch
 
 
 @torch.no_grad()
 def extract_frozen_embeddings_stateful(
-    model: FlowSSM,
+    model: torch.nn.Module,
     shard: BinaryShard,
     device: torch.device,
     chunk_len: int = 512,
     max_events: int = 0,
 ) -> np.ndarray:
-    """Extract causal h_t across the shard carrying exact SSMBlockState across chunks."""
+    """Extract causal h_t across the shard (stateful carry for SSM, chunked windows for Transformer)."""
     model.eval()
     n = min(len(shard), max_events) if max_events > 0 else len(shard)
     d_model = model.config.d_model
     out = np.zeros((n, d_model), dtype=np.float32)
 
-    states = model.init_states(batch_size=1, device=device, dtype=torch.float32)
+    is_ssm = isinstance(model, FlowSSM)
+    states = model.init_states(batch_size=1, device=device, dtype=torch.float32) if is_ssm else None
     for start in range(0, n, chunk_len):
         end = min(n, start + chunk_len)
         inp = build_event_inputs(shard.events[start:end])
         x = inp["x"].unsqueeze(0).to(device)
         log_dt = inp["log_dt"].unsqueeze(0).to(device)
-        h, states = model.encode_stateful(x, log_dt, states=states)
+        if is_ssm:
+            h, states = model.encode_stateful(x, log_dt, states=states)
+        else:
+            h = model.encode(x, log_dt)
         out[start:end] = h.squeeze(0).cpu().numpy()
     return out
 
@@ -61,14 +85,9 @@ def run_probes(
 ) -> None:
     device = resolve_device(device_str)
     ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
-    cfg = FlowSSMConfig.from_dict(ckpt["config"])
-    torch.manual_seed(0)
-    model = FlowSSM(cfg).to(device)
-    if not random_init:
-        model.load_state_dict(ckpt["model_state_dict"])
-    model.eval()
-
-    tag = "Random-Init FlowSSM" if random_init else "Pretrained FlowSSM"
+    model, arch = load_pretrained_model(ckpt, device, random_init=random_init)
+    name = "EventTransformer" if arch == "transformer" else "FlowSSM"
+    tag = f"Random-Init {name}" if random_init else f"Pretrained {name}"
     shard = BinaryShard(shard_dir)
     n = min(len(shard), max_events) if max_events > 0 else len(shard)
     print(f"[{tag}] Stateful frozen extraction on {shard_dir} (n={n:,}) using {device}...", flush=True)
