@@ -7,7 +7,7 @@
 \usepackage{multirow}
 \usepackage{graphicx}
 \usepackage{microtype}
-\usepackage{xcolor}
+\usepackage[table]{xcolor}
 \usepackage{caption}
 \usepackage{titlesec}
 \usepackage{algorithm}
@@ -30,8 +30,12 @@
 
 \newtheorem{proposition}{Proposition}
 
-\newcommand{\best}[1]{\textbf{#1}}
-\newcommand{\second}[1]{\underline{#1}}
+\definecolor{bestgreen}{HTML}{8FD19E}
+\definecolor{secondgreen}{HTML}{E1F5E5}
+\definecolor{rowshade}{HTML}{F5F7FA}
+
+\newcommand{\best}[1]{\cellcolor{bestgreen}\textbf{#1}}
+\newcommand{\second}[1]{\cellcolor{secondgreen}#1}
 
 \title{\textbf{TickSSM: Continuous-Time Selective State-Space Foundation Models for High-Frequency Order Flow}}
 \author{
@@ -197,21 +201,22 @@ Table~\ref{tab:config} summarizes the matched architectures of \textbf{TickSSM} 
 \centering
 \caption{Architecture and pretraining configuration for TickSSM and the matched EventTransformer baseline.}
 \label{tab:config}
-\resizebox{\linewidth}{!}{%
+\small
+\setlength{\tabcolsep}{8pt}
+\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{lcc}
 \toprule
-Hyperparameter & TickSSM (Ours) & EventTransformer (Baseline) \\
+\textbf{Configuration} & \textbf{TickSSM (Ours)} & \textbf{EventTransformer (Baseline)} \\
 \midrule
 Trainable parameters & 2,729,358 & 3,240,462 \\
-Layers / Width ($d_{\text{model}}$) & 6 / 192 & 6 / 192 (6 heads, FFN $4\times$) \\
+\rowcolor{rowshade} Depth \& width ($d_{\text{model}}$) & 6 layers, $d_{\text{model}} = 192$ & 6 layers, $d_{\text{model}} = 192$ (6 heads, $4\times$ FFN) \\
 Sequence mixing & $\Delta t$-ZOH Selective SSM ($N{=}16, d_{\text{conv}}{=}4$) & Causal Multi-Head SDPA \\
-Context length / Pretrain steps & 512 events / $\sim$14.5k steps (8h A40) & 512 events / 15,000 steps \\
-Optimizer / LR schedule & AdamW ($\text{lr}{=}10^{-3}$, wd $10^{-2}$, cosine) & AdamW ($\text{lr}{=}10^{-3}$, wd $10^{-2}$, cosine) \\
-Pretraining objective & MTPP + JEPA + Summary + VICReg & MTPP + JEPA + Summary + VICReg \\
-Inference state & Stateful carry (171\,KB constant) & Chunked 512-event windows \\
+\rowcolor{rowshade} Context \& pretraining & 512 events, $\sim$14.5k steps (8h A40) & 512 events, 15,000 steps \\
+Optimization & AdamW ($\text{lr}{=}10^{-3}$, wd $10^{-2}$, cosine) & AdamW ($\text{lr}{=}10^{-3}$, wd $10^{-2}$, cosine) \\
+\rowcolor{rowshade} Self-supervised loss & MTPP + JEPA + Summary + VICReg & MTPP + JEPA + Summary + VICReg \\
+Inference state & Stateful $O(1)$ carry (171\,KB constant) & Chunked 512-event windows \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
 % ============================================================================
@@ -232,7 +237,7 @@ On 5s arrival intensity, standalone TickSSM significantly outperforms \texttt{Ev
 
 \begin{table}[t]
 \centering
-\caption{8-day multi-day evaluation (Mean $\pm$ SD across 24 full-day shards = 40.97M events: 5 days Jan 2025 + 3 days Dec 2026). All neural backbones use frozen linear probes. \textbf{Bold} and \underline{underline} denote best and second-best per symbol and metric.}
+\caption{8-day multi-day evaluation (Mean $\pm$ SD across 24 full-day shards = 40.97M events: 5 days Jan 2025 + 3 days Dec 2026). All neural backbones use frozen linear probes. Dark green and light green cell shading denote best and second-best per symbol and metric.}
 \label{tab:multiday}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llcccccc}
@@ -271,7 +276,7 @@ As shown in Table~\ref{tab:crossmarket} and Figure~\ref{fig:crossmarket}(a), Tic
 
 \begin{table}[t]
 \centering
-\caption{Cross-market zero-shot transfer (3.49M events across 4 distinct markets, zero retraining of TickSSM or EventTransformer). \textbf{Bold} and \underline{underline} denote best and second-best per market and task.}
+\caption{Cross-market zero-shot transfer (3.49M events across 4 distinct markets, zero retraining of TickSSM or EventTransformer). Dark green and light green cell shading denote best and second-best per market and task.}
 \label{tab:crossmarket}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llcccccccc}
@@ -430,7 +435,7 @@ Count-5s IC & LightGBM (20 causal feats) & $+0.002$ & 13 / 24 & $0.64$ & $0.68$ 
 
 \begin{table}[t]
 \centering
-\caption{Full per-day results across all 24 held-out shards (40,971,019 events). \textbf{Bold} indicates best Vol-60s IC and Count-5s IC per shard.}
+\caption{Full per-day results across all 24 held-out shards (40,971,019 events). Dark green and light green cell shading denote best and second-best Vol-60s IC and Count-5s IC per shard.}
 \label{tab:full24}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llrrrrrrrrrr}
@@ -439,32 +444,32 @@ Count-5s IC & LightGBM (20 causal feats) & $+0.002$ & 13 / 24 & $0.64$ & $0.68$ 
 \cmidrule(lr){4-8} \cmidrule(lr){9-12}
 Symbol & Date & Events & TickSSM IC & TickSSM $R^2$ & Tfm IC & LGB IC & HAR IC & TickSSM IC & Tfm IC & LGB IC & LGB+SSM IC \\
 \midrule
-\texttt{BTCUSDT} & 2025-01-16 & 1,645,953 & 0.469 & $+0.09$ & \best{0.474} & 0.282 & 0.296 & 0.672 & 0.643 & 0.657 & \best{0.677} \\
- & 2025-01-17 & 1,839,174 & \best{0.407} & $-0.10$ & 0.360 & 0.181 & 0.269 & 0.686 & 0.648 & 0.671 & \best{0.696} \\
- & 2025-01-18 & 1,333,040 & \best{0.504} & $+0.23$ & 0.490 & 0.311 & 0.178 & \best{0.662} & 0.639 & 0.639 & 0.659 \\
- & 2025-01-19 & 2,291,400 & 0.418 & $-0.06$ & 0.342 & $-0.083$ & \best{0.434} & \best{0.598} & 0.515 & 0.551 & 0.594 \\
- & 2025-01-20 & 5,435,481 & 0.711 & $+0.20$ & 0.619 & 0.670 & \best{0.724} & 0.808 & 0.757 & 0.817 & \best{0.825} \\
- & 2026-12-01 & 2,158,658 & 0.557 & $+0.13$ & \best{0.599} & 0.226 & 0.250 & \best{0.721} & 0.686 & 0.696 & 0.710 \\
- & 2026-12-02 & 1,597,769 & 0.457 & $+0.13$ & \best{0.477} & 0.369 & 0.313 & 0.762 & 0.728 & 0.760 & \best{0.774} \\
- & 2026-12-03 & 10,137,009 & \best{0.570} & $+0.22$ & 0.492 & 0.536 & 0.539 & 0.852 & 0.769 & 0.873 & \best{0.876} \\
+\texttt{BTCUSDT} & 2025-01-16 & 1,645,953 & \second{0.469} & $+0.09$ & \best{0.474} & 0.282 & 0.296 & \second{0.672} & 0.643 & 0.657 & \best{0.677} \\
+ & 2025-01-17 & 1,839,174 & \best{0.407} & $-0.10$ & \second{0.360} & 0.181 & 0.269 & \second{0.686} & 0.648 & 0.671 & \best{0.696} \\
+ & 2025-01-18 & 1,333,040 & \best{0.504} & $+0.23$ & \second{0.490} & 0.311 & 0.178 & \best{0.662} & 0.639 & 0.639 & \second{0.659} \\
+ & 2025-01-19 & 2,291,400 & \second{0.418} & $-0.06$ & 0.342 & $-0.083$ & \best{0.434} & \best{0.598} & 0.515 & 0.551 & \second{0.594} \\
+ & 2025-01-20 & 5,435,481 & \second{0.711} & $+0.20$ & 0.619 & 0.670 & \best{0.724} & 0.808 & 0.757 & \second{0.817} & \best{0.825} \\
+ & 2026-12-01 & 2,158,658 & \second{0.557} & $+0.13$ & \best{0.599} & 0.226 & 0.250 & \best{0.721} & 0.686 & 0.696 & \second{0.710} \\
+ & 2026-12-02 & 1,597,769 & \second{0.457} & $+0.13$ & \best{0.477} & 0.369 & 0.313 & \second{0.762} & 0.728 & 0.760 & \best{0.774} \\
+ & 2026-12-03 & 10,137,009 & \best{0.570} & $+0.22$ & 0.492 & 0.536 & \second{0.539} & 0.852 & 0.769 & \second{0.873} & \best{0.876} \\
 \midrule
-\texttt{SUIUSDT} & 2025-01-16 & 873,703 & \best{0.446} & $+0.19$ & 0.383 & 0.272 & 0.305 & 0.677 & 0.657 & 0.665 & \best{0.682} \\
-(Unseen) & 2025-01-17 & 803,731 & \best{0.402} & $+0.09$ & 0.351 & 0.264 & 0.269 & 0.688 & 0.657 & 0.679 & \best{0.691} \\
- & 2025-01-18 & 990,348 & 0.595 & $+0.34$ & 0.543 & 0.520 & \best{0.603} & 0.732 & 0.716 & 0.720 & \best{0.735} \\
- & 2025-01-19 & 1,366,329 & 0.550 & $-0.08$ & \best{0.579} & $-0.222$ & 0.327 & \best{0.775} & 0.754 & 0.728 & 0.742 \\
- & 2025-01-20 & 1,662,197 & \best{0.648} & $+0.40$ & 0.576 & 0.587 & 0.642 & 0.790 & 0.763 & 0.787 & \best{0.795} \\
- & 2026-12-01 & 105,125 & 0.744 & $+0.54$ & 0.696 & \best{0.762} & 0.667 & 0.727 & 0.719 & \best{0.754} & 0.753 \\
- & 2026-12-02 & 81,891 & \best{0.600} & $+0.26$ & 0.575 & 0.494 & 0.502 & 0.835 & 0.833 & 0.840 & \best{0.844} \\
- & 2026-12-03 & 278,458 & \best{0.819} & $+0.67$ & 0.803 & 0.765 & 0.787 & 0.895 & 0.895 & 0.895 & \best{0.898} \\
+\texttt{SUIUSDT} & 2025-01-16 & 873,703 & \best{0.446} & $+0.19$ & \second{0.383} & 0.272 & 0.305 & \second{0.677} & 0.657 & 0.665 & \best{0.682} \\
+(Unseen) & 2025-01-17 & 803,731 & \best{0.402} & $+0.09$ & \second{0.351} & 0.264 & 0.269 & \second{0.688} & 0.657 & 0.679 & \best{0.691} \\
+ & 2025-01-18 & 990,348 & \second{0.595} & $+0.34$ & 0.543 & 0.520 & \best{0.603} & \second{0.732} & 0.716 & 0.720 & \best{0.735} \\
+ & 2025-01-19 & 1,366,329 & \second{0.550} & $-0.08$ & \best{0.579} & $-0.222$ & 0.327 & \best{0.775} & \second{0.754} & 0.728 & 0.742 \\
+ & 2025-01-20 & 1,662,197 & \best{0.648} & $+0.40$ & 0.576 & 0.587 & \second{0.642} & \second{0.790} & 0.763 & 0.787 & \best{0.795} \\
+ & 2026-12-01 & 105,125 & \second{0.744} & $+0.54$ & 0.696 & \best{0.762} & 0.667 & 0.727 & 0.719 & \best{0.754} & \second{0.753} \\
+ & 2026-12-02 & 81,891 & \best{0.600} & $+0.26$ & \second{0.575} & 0.494 & 0.502 & 0.835 & 0.833 & \second{0.840} & \best{0.844} \\
+ & 2026-12-03 & 278,458 & \best{0.819} & $+0.67$ & \second{0.803} & 0.765 & 0.787 & \second{0.895} & \second{0.895} & \second{0.895} & \best{0.898} \\
 \midrule
-\texttt{SOLUSDT} & 2025-01-16 & 505,443 & 0.363 & $+0.11$ & 0.354 & \best{0.379} & 0.211 & 0.608 & 0.605 & 0.636 & \best{0.643} \\
-(Unseen) & 2025-01-17 & 406,096 & \best{0.585} & $+0.26$ & 0.415 & 0.381 & 0.287 & \best{0.803} & 0.767 & 0.794 & \best{0.803} \\
- & 2025-01-18 & 1,693,196 & 0.416 & $+0.08$ & 0.368 & \best{0.437} & 0.349 & 0.754 & 0.717 & 0.783 & \best{0.788} \\
- & 2025-01-19 & 2,712,152 & \best{0.538} & $+0.03$ & 0.432 & 0.301 & \best{0.538} & 0.694 & 0.667 & 0.720 & \best{0.734} \\
- & 2025-01-20 & 1,992,349 & 0.681 & $+0.44$ & 0.593 & 0.648 & \best{0.684} & 0.817 & 0.788 & 0.817 & \best{0.821} \\
- & 2026-12-01 & 242,533 & 0.641 & $+0.39$ & \best{0.647} & 0.459 & 0.487 & 0.846 & 0.842 & 0.860 & \best{0.863} \\
- & 2026-12-02 & 206,499 & 0.655 & $+0.35$ & \best{0.663} & 0.620 & 0.558 & \best{0.864} & 0.861 & 0.855 & \best{0.864} \\
- & 2026-12-03 & 612,485 & \best{0.668} & $+0.43$ & 0.663 & 0.646 & 0.663 & 0.882 & 0.881 & 0.889 & \best{0.891} \\
+\texttt{SOLUSDT} & 2025-01-16 & 505,443 & \second{0.363} & $+0.11$ & 0.354 & \best{0.379} & 0.211 & 0.608 & 0.605 & \second{0.636} & \best{0.643} \\
+(Unseen) & 2025-01-17 & 406,096 & \best{0.585} & $+0.26$ & \second{0.415} & 0.381 & 0.287 & \best{0.803} & 0.767 & \second{0.794} & \best{0.803} \\
+ & 2025-01-18 & 1,693,196 & \second{0.416} & $+0.08$ & 0.368 & \best{0.437} & 0.349 & 0.754 & 0.717 & \second{0.783} & \best{0.788} \\
+ & 2025-01-19 & 2,712,152 & \best{0.538} & $+0.03$ & \second{0.432} & 0.301 & \best{0.538} & 0.694 & 0.667 & \second{0.720} & \best{0.734} \\
+ & 2025-01-20 & 1,992,349 & \second{0.681} & $+0.44$ & 0.593 & 0.648 & \best{0.684} & \second{0.817} & 0.788 & \second{0.817} & \best{0.821} \\
+ & 2026-12-01 & 242,533 & \second{0.641} & $+0.39$ & \best{0.647} & 0.459 & 0.487 & 0.846 & 0.842 & \second{0.860} & \best{0.863} \\
+ & 2026-12-02 & 206,499 & \second{0.655} & $+0.35$ & \best{0.663} & 0.620 & 0.558 & \best{0.864} & \second{0.861} & 0.855 & \best{0.864} \\
+ & 2026-12-03 & 612,485 & \best{0.668} & $+0.43$ & \second{0.663} & 0.646 & \second{0.663} & 0.882 & 0.881 & \second{0.889} & \best{0.891} \\
 \bottomrule
 \end{tabular}%
 }

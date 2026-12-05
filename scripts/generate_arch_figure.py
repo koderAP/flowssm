@@ -228,16 +228,19 @@ def build_architecture_figure() -> None:
     ax.text(6.48, 2.66, "MTPP Head (Next Event)", ha="center", va="center", fontsize=8.2, fontweight="bold", color="#2B4270")
     box(ax, 4.90, 4.26, 1.10, 0.50, "Log-Normal\nMix (K=8)", fc="#FAD4DC", ec="#B84B63", lw=1.1, fontsize=7.8, bold=True)
     box(ax, 6.26, 4.26, 1.10, 0.50, "Mark Heads\n" + r"$(s, q, \Delta p)$", fc="#FAD4DC", ec="#B84B63", lw=1.1, fontsize=7.8, bold=True)
-    box(ax, 5.78, 3.22, 1.54, 0.52, "Causal Mark\nFusion MLP", fc="#DCF2D4", ec="#3C8D3E", lw=1.1, fontsize=7.8)
-    box(ax, 4.98, 2.90, 0.52, 0.42, r"$h_t$", fc="#D5D8DC", ec="#555555", lw=1.0, fontsize=8.5, bold=True, rounding=0.08)
+    box(ax, 5.78, 3.28, 1.54, 0.50, "Causal Mark\nFusion MLP", fc="#DCF2D4", ec="#3C8D3E", lw=1.1, fontsize=7.8)
+    box(ax, 4.98, 2.86, 0.52, 0.42, r"$h_t$", fc="#D5D8DC", ec="#555555", lw=1.0, fontsize=8.5, bold=True, rounding=0.08)
 
-    arrow(ax, 5.24, 2.12, 5.24, 2.88)
-    arrow(ax, 5.24, 3.34, 5.24, 4.24)
-    arrow(ax, 5.52, 3.12, 6.18, 3.22)
-    arrow(ax, 6.55, 3.76, 6.80, 4.24)
+    arrow(ax, 5.24, 2.12, 5.24, 2.84)
+    arrow(ax, 5.24, 3.30, 5.24, 4.24)
+    # Crisp 90-degree orthogonal elbow from h_t into bottom-center of Causal Mark Fusion MLP
+    ax.plot([5.50, 6.55], [3.07, 3.07], color="#222222", lw=1.25, zorder=4)
+    arrow(ax, 6.55, 3.06, 6.55, 3.27, lw=1.25)
+    # Crisp vertical arrow from Causal Mark Fusion MLP straight up into Mark Heads
+    arrow(ax, 6.81, 3.80, 6.81, 4.24, lw=1.25)
     # Dashed conditioning arrow from predicted Δt_{t+1} into mark fusion
-    arrow(ax, 6.02, 4.42, 6.32, 3.76, color="#333333", ls="--", lw=1.1, rad=-0.22)
-    ax.text(6.46, 4.02, r"$\Delta t_{t+1}$", ha="center", va="center", fontsize=7.6)
+    arrow(ax, 6.02, 4.44, 6.26, 3.80, color="#333333", ls="--", lw=1.1, rad=-0.20)
+    ax.text(6.42, 4.04, r"$\Delta t_{t+1}$", ha="center", va="center", fontsize=7.6)
 
     # 2. Multi-Horizon Market-JEPA + EMA Target (Middle)
     box(ax, 7.70, 2.50, 2.50, 1.02, "Market-JEPA Predictor\n" + r"$\hat{h}_{t+H} \approx h^{\mathrm{EMA}}_{t+H}$" + "\n" + r"$H \in \{16, 64, 192, 384\}$", fc="#E3E8FA", ec="#4A5FA5", lw=1.2, fontsize=7.5)
