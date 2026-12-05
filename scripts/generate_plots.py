@@ -21,9 +21,9 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from flowssm.data import BinaryShard, build_event_inputs
-from flowssm.model import FlowSSM, FlowSSMConfig
-from flowssm.ssm import parallel_associative_scan
+from tickssm.data import BinaryShard, build_event_inputs
+from tickssm.model import FlowSSM, FlowSSMConfig
+from tickssm.ssm import parallel_associative_scan
 
 ROOT = Path(__file__).resolve().parents[1]
 FIG_DIR = ROOT / "paper" / "figures"

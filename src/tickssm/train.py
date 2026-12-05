@@ -11,9 +11,9 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-from flowssm.data import OrderFlowSequenceDataset
-from flowssm.model import FlowSSM, FlowSSMConfig
-from flowssm.transformer_model import EventTransformer, EventTransformerConfig
+from tickssm.data import OrderFlowSequenceDataset
+from tickssm.model import FlowSSM, FlowSSMConfig
+from tickssm.transformer_model import EventTransformer, EventTransformerConfig
 
 
 def resolve_device(requested: str) -> torch.device:

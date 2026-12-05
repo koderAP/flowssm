@@ -19,11 +19,11 @@ from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
-from flowssm.baselines import eval_regression, purged_split_indices
-from flowssm.data import BinaryShard, build_event_inputs
-from flowssm.model import FlowSSM, FlowSSMConfig
-from flowssm.train import resolve_device
-from flowssm.transformer_model import EventTransformer, EventTransformerConfig
+from tickssm.baselines import eval_regression, purged_split_indices
+from tickssm.data import BinaryShard, build_event_inputs
+from tickssm.model import FlowSSM, FlowSSMConfig
+from tickssm.train import resolve_device
+from tickssm.transformer_model import EventTransformer, EventTransformerConfig
 
 
 def load_pretrained_model(

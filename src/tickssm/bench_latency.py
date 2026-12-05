@@ -16,8 +16,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from flowssm.model import FlowSSM, FlowSSMConfig
-from flowssm.ssm import RMSNorm
+from tickssm.model import FlowSSM, FlowSSMConfig
+from tickssm.ssm import RMSNorm
 
 
 class KVCachedTransformerBlock(nn.Module):

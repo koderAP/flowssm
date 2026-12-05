@@ -15,9 +15,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from flowssm.model import PretrainLossBreakdown
-from flowssm.mtpp import MTPPHead
-from flowssm.ssm import RMSNorm
+from tickssm.model import PretrainLossBreakdown
+from tickssm.mtpp import MTPPHead
+from tickssm.ssm import RMSNorm
 
 
 @dataclass

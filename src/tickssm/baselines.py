@@ -12,7 +12,7 @@ import lightgbm as lgb
 import numpy as np
 from sklearn.metrics import r2_score, roc_auc_score
 
-from flowssm.data import BinaryShard
+from tickssm.data import BinaryShard
 
 
 def purged_split_indices(

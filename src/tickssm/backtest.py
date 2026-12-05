@@ -27,11 +27,11 @@ import torch
 from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
 
-from flowssm.baselines import purged_split_indices
-from flowssm.data import BinaryShard
-from flowssm.eval_probes import extract_frozen_embeddings_stateful
-from flowssm.model import FlowSSM, FlowSSMConfig
-from flowssm.train import resolve_device
+from tickssm.baselines import purged_split_indices
+from tickssm.data import BinaryShard
+from tickssm.eval_probes import extract_frozen_embeddings_stateful
+from tickssm.model import FlowSSM, FlowSSMConfig
+from tickssm.train import resolve_device
 
 
 @dataclass

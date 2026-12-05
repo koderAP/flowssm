@@ -13,8 +13,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from flowssm.data import BinaryShard, OrderFlowSequenceDataset
-from flowssm.model import FlowSSM, FlowSSMConfig
+from tickssm.data import BinaryShard, OrderFlowSequenceDataset
+from tickssm.model import FlowSSM, FlowSSMConfig
 
 
 def test_parallel_equals_recurrent_step() -> None:

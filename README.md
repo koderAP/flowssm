@@ -1,6 +1,7 @@
 # TickSSM: Continuous-Time Selective State-Space Foundation Model for High-Frequency Order Flow
 
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/tickssm_arxiv.pdf)
+[![HuggingFace Weights](https://img.shields.io/badge/HuggingFace-TickSSM--2.7M-ffcc00.svg)](https://huggingface.co/koderAP/TickSSM-2.7M)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **TickSSM** is a self-supervised continuous-time order-flow foundation model built on a $\Delta t$-conditioned **Selective State-Space Model (SSM)** with exact **unit-DC-gain Zero-Order Hold (ZOH)** discretization, pretrained jointly with an intensity-free **Marked Temporal Point Process (MTPP)**, multi-horizon **Market-JEPA**, label-free multi-horizon stream summaries, and **VICReg** variance-covariance regularization.

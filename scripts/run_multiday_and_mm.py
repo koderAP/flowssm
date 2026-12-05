@@ -28,11 +28,11 @@ from sklearn.linear_model import Ridge
 from sklearn.metrics import r2_score
 from sklearn.preprocessing import StandardScaler
 
-from flowssm.baselines import purged_split_indices
-from flowssm.data import BinaryShard
-from flowssm.eval_probes import extract_frozen_embeddings_stateful, load_pretrained_model
-from flowssm.passive_mm import evaluate_passive_mm_guard, metrics_to_dicts
-from flowssm.ts_baselines import build_causal_1s_bars, build_har_features, make_bar_windows
+from tickssm.baselines import purged_split_indices
+from tickssm.data import BinaryShard
+from tickssm.eval_probes import extract_frozen_embeddings_stateful, load_pretrained_model
+from tickssm.passive_mm import evaluate_passive_mm_guard, metrics_to_dicts
+from tickssm.ts_baselines import build_causal_1s_bars, build_har_features, make_bar_windows
 
 ROOT = Path("/mnt/bigdisk/netgen/flowssm")
 PY = Path("/mnt/bigdisk/netgen/.venv/bin/python")

@@ -28,10 +28,10 @@ from sklearn.linear_model import Ridge
 from sklearn.metrics import r2_score
 from sklearn.preprocessing import StandardScaler
 
-from flowssm.baselines import purged_split_indices
-from flowssm.data import BinaryShard
-from flowssm.eval_probes import extract_frozen_embeddings_stateful, load_pretrained_model
-from flowssm.ts_baselines import build_causal_1s_bars, build_har_features
+from tickssm.baselines import purged_split_indices
+from tickssm.data import BinaryShard
+from tickssm.eval_probes import extract_frozen_embeddings_stateful, load_pretrained_model
+from tickssm.ts_baselines import build_causal_1s_bars, build_har_features
 
 sys.path.insert(0, "/mnt/bigdisk/netgen/Kronos")
 from model import Kronos, KronosPredictor, KronosTokenizer  # noqa: E402

@@ -23,9 +23,9 @@ import torch
 from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
 
-from flowssm.baselines import purged_split_indices
-from flowssm.data import BinaryShard
-from flowssm.eval_probes import extract_frozen_embeddings_stateful, load_pretrained_model
+from tickssm.baselines import purged_split_indices
+from tickssm.data import BinaryShard
+from tickssm.eval_probes import extract_frozen_embeddings_stateful, load_pretrained_model
 
 
 def fetch_aggtrades(symbol: str, from_id: int | None = None, limit: int = 500) -> list[dict]:

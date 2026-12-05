@@ -21,12 +21,12 @@ from sklearn.linear_model import Ridge
 from sklearn.metrics import r2_score
 from sklearn.preprocessing import StandardScaler
 
-from flowssm.backtest import causal_ema_smooth
-from flowssm.baselines import purged_split_indices
-from flowssm.data import BinaryShard
-from flowssm.eval_probes import extract_frozen_embeddings_stateful
-from flowssm.model import FlowSSM, FlowSSMConfig
-from flowssm.ts_baselines import build_causal_1s_bars, build_har_features
+from tickssm.backtest import causal_ema_smooth
+from tickssm.baselines import purged_split_indices
+from tickssm.data import BinaryShard
+from tickssm.eval_probes import extract_frozen_embeddings_stateful
+from tickssm.model import FlowSSM, FlowSSMConfig
+from tickssm.ts_baselines import build_causal_1s_bars, build_har_features
 
 
 def eval_checkpoint_on_shard(

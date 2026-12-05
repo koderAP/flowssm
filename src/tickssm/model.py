@@ -17,8 +17,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from flowssm.mtpp import MTPPHead
-from flowssm.ssm import ContinuousTimeSSMBlock, RMSNorm, SSMBlockState
+from tickssm.mtpp import MTPPHead
+from tickssm.ssm import ContinuousTimeSSMBlock, RMSNorm, SSMBlockState
 
 
 @dataclass
@@ -319,3 +319,8 @@ class FlowSSM(nn.Module):
             vicreg_loss=vicreg_loss,
             emb_std=emb_std,
         )
+
+
+# Canonical aliases
+TickSSM = FlowSSM
+TickSSMConfig = FlowSSMConfig

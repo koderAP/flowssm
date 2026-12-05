@@ -21,8 +21,8 @@ from sklearn.linear_model import Ridge
 from sklearn.metrics import r2_score
 from sklearn.preprocessing import StandardScaler
 
-from flowssm.baselines import purged_split_indices
-from flowssm.data import BinaryShard
+from tickssm.baselines import purged_split_indices
+from tickssm.data import BinaryShard
 
 
 def build_causal_1s_bars(shard: BinaryShard) -> tuple[np.ndarray, np.ndarray]:
