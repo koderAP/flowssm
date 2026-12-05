@@ -16,20 +16,20 @@ Pretrained for 8 hours on an NVIDIA A40 (`4.58 GB` peak VRAM, `2.73M` params) ac
 | **`BTCUSDT`** (26.4M) | HAR (1s/5s/30s/300s bars) | `+0.376 ± 0.169` | `-0.00` | `+0.613` | `+0.368` |
 | | LightGBM (20 causal feats) | `+0.311 ± 0.213` | `-3.84` | `+0.708` | `+0.377` |
 | | EventTransformer (3.24M, 15k) | `+0.482 ± 0.092` | `-0.10` | `+0.673` | `+0.522` |
-| | **FlowSSM v3 (2.73M, Ours)** | **`+0.512 ± 0.093`** | **`+0.11`** | `+0.720` | **`+0.528`** |
+| | **FlowSSM (2.73M, Ours)** | **`+0.512 ± 0.093`** | **`+0.11`** | `+0.720` | **`+0.528`** |
 | | **LGB (Causal + FlowSSM)** | `+0.312 ± 0.211` | `-3.24` | **`+0.726`** | `+0.374` |
 | **`SUIUSDT`** (Unseen, 6.2M) | HAR (1s/5s/30s/300s bars) | `+0.512 ± 0.181` | `+0.23` | `+0.679` | `+0.652` |
 | | LightGBM (20 causal feats) | `+0.430 ± 0.304` | `-0.19` | `+0.758` | `+0.674` |
 | | EventTransformer (3.24M, 15k) | `+0.563 ± 0.139` | `+0.24` | `+0.749` | `+0.691` |
-| | **FlowSSM v3 (2.73M, Ours)** | **`+0.600 ± 0.131`** | **`+0.30`** | `+0.765` | **`+0.721`** |
+| | **FlowSSM (2.73M, Ours)** | **`+0.600 ± 0.131`** | **`+0.30`** | `+0.765` | **`+0.721`** |
 | | **LGB (Causal + FlowSSM)** | `+0.450 ± 0.298` | `-0.16` | **`+0.767`** | `+0.696` |
 | **`SOLUSDT`** (Unseen, 8.4M) | HAR (1s/5s/30s/300s bars) | `+0.472 ± 0.162` | `+0.20` | `+0.713` | `+0.569` |
 | | LightGBM (20 causal feats) | `+0.484 ± 0.127` | `+0.19` | `+0.794` | `+0.575` |
 | | EventTransformer (3.24M, 15k) | `+0.517 ± 0.128` | `+0.18` | `+0.766` | **`+0.658`** |
-| | **FlowSSM v3 (2.73M, Ours)** | **`+0.568 ± 0.113`** | **`+0.26`** | `+0.783` | `+0.655` |
+| | **FlowSSM (2.73M, Ours)** | **`+0.568 ± 0.113`** | **`+0.26`** | `+0.783` | `+0.655` |
 | | **LGB (Causal + FlowSSM)** | `+0.491 ± 0.132` | `+0.20` | **`+0.801`** | `+0.585` |
 
-* **34.4× RankMe Effective-Rank Jump:** Exact ZOH + VICReg lifts zero-shot effective rank on unseen `SOLUSDT` from **`1.4 / 192`** (collapsed v2) to **`48.2 / 192`**.
+* **34.4× RankMe Effective-Rank Jump:** Exact ZOH + VICReg lifts zero-shot effective rank on unseen `SOLUSDT` from **`1.4 / 192`** (ablated Euler w/o VICReg) to **`48.2 / 192`**.
 * **Passive Market-Making Adverse-Selection Avoidance (24 Shards):** Cuts 30s adverse selection by **80%** (`+0.509 -> +0.103 bps/fill`, boosting net edge from `+0.491 -> +0.897 bps/fill` at 1 bps half-spread).
 * **Hot-Path $O(1)$ Streaming & Live Binance Futures Demo:** Flat **`1,103 µs` p50** and **`171 KB`** constant state (**`4.46×` p50 / `7.30×` p99 speedup** and **`431×` smaller state** than matched KV-cached Transformer at $L=8,192$). Includes [scripts/live_stream.py](scripts/live_stream.py) for real-time Binance USD-M Futures streaming.
 

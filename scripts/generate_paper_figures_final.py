@@ -77,7 +77,7 @@ def plot_fig1_multiday_8d() -> None:
         ("har_1s", "HAR (1s bars)", C_HAR),
         ("lightgbm", "LightGBM", C_LGB),
         ("transformer", "EventTransformer", C_TFM),
-        ("flowssm", "FlowSSM v3 (Ours)", C_SSM),
+        ("flowssm", "FlowSSM (Ours)", C_SSM),
     ]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.75), gridspec_kw={"width_ratios": [1.35, 1.0]})
@@ -113,7 +113,7 @@ def plot_fig1_multiday_8d() -> None:
     regimes = ["Jan 2025\n(6–10d OOT)", "Dec 2026\n(23-Mo OOT)"]
     xr = np.arange(2)
     for mkey, label, col, marker in [
-        ("flowssm", "FlowSSM v3", C_SSM, "o"),
+        ("flowssm", "FlowSSM", C_SSM, "o"),
         ("transformer", "EventTransformer", C_TFM, "s"),
         ("har_1s", "HAR (1s bars)", C_HAR, "^"),
         ("lightgbm", "LightGBM", C_LGB, "D"),
@@ -145,8 +145,8 @@ def plot_fig2_scaling_and_volcal() -> None:
     sui_ic = [r["vol_60s"]["ic"] for r in sc["sui_unseen"]]
     btc_ic = [r["vol_60s"]["ic"] for r in sc["btc_oot"]]
 
-    ax1.plot(steps, btc_ic, "o-", color=C_SSM, lw=2.0, ms=4.5, label="FlowSSM v3 — BTC (OOT)")
-    ax1.plot(steps, sui_ic, "s-", color="#56B4E9", lw=2.0, ms=4.5, label="FlowSSM v3 — SUI (Unseen)")
+    ax1.plot(steps, btc_ic, "o-", color=C_SSM, lw=2.0, ms=4.5, label="FlowSSM — BTC (OOT)")
+    ax1.plot(steps, sui_ic, "s-", color="#56B4E9", lw=2.0, ms=4.5, label="FlowSSM — SUI (Unseen)")
     ax1.axhline(ts_sui["tasks"]["vol_60s"]["har"]["ic"], color=C_HAR, ls="--", lw=1.2, label="Fixed-Clock HAR (SUI)")
     ax1.axhline(0.2815, color=C_LGB, ls=":", lw=1.5, label="LightGBM 20 feats (BTC)")
     ax1.set_xlabel("Self-Supervised Pretraining Steps ($\\times 10^3$)")
@@ -158,7 +158,7 @@ def plot_fig2_scaling_and_volcal() -> None:
     # Right: Decile Calibration Reliability on unseen SUIUSDT
     dec = vc["sui"]["deciles"]
     for key, label, col, fmt in [
-        ("flowssm", "FlowSSM v3 (Ours)", C_SSM, "o-"),
+        ("flowssm", "FlowSSM (Ours)", C_SSM, "o-"),
         ("lightgbm", "LightGBM", C_LGB, "s--"),
         ("har_1s", "HAR (1s bars)", C_HAR, "^-."),
         ("ewma", "EWMA", C_EWMA, "d:"),
@@ -190,7 +190,7 @@ def plot_fig4_passive_mm_and_decay() -> None:
     # Left: 24-Shard Passive MM Adverse-Selection vs Fill-Rate Frontier
     frs = [100, 80, 60, 40]
     for gkey, label, col, fmt in [
-        ("flowssm", "FlowSSM v3 Guard", C_SSM, "o-"),
+        ("flowssm", "FlowSSM Guard", C_SSM, "o-"),
         ("transformer", "EventTransformer Guard", C_TFM, "s--"),
         ("lightgbm", "LightGBM Guard", C_LGB, "^-."),
         ("ewma_vol", "EWMA Vol Guard", C_EWMA, "d:"),
