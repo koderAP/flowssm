@@ -303,41 +303,46 @@ def plot_fig6_vol_showcase() -> None:
 
 def plot_fig7_cross_market_and_tsfm() -> None:
     cm = json.loads((RES / "cross_market_results.json").read_text())
+    poly = json.loads((RES / "polymarket_results.json").read_text())
     tsfm = json.loads((RES / "tsfm_head_to_head.json").read_text())
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.75), gridspec_kw={"width_ratios": [1.25, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.75), gridspec_kw={"width_ratios": [1.4, 1.0]})
 
-    # Panel (a): Cross-market zero-shot arrival intensity (Count-5s IC) across 4 asset classes
+    # Panel (a): Cross-market zero-shot arrival intensity (Count-5s IC) across 5 asset classes
     markets = [
-        ("US Equities (NASDAQ)", "NASDAQ\nEquities (5)"),
-        ("Spot Crypto (Binance)", "Spot Crypto\n(BTC, ETH)"),
+        ("US Equities (NASDAQ)", "NASDAQ\n(5 stocks)"),
+        ("Spot Crypto (Binance)", "Spot\nCrypto"),
         ("Spot FX (EUR/USD)", "Spot FX\n(EUR/USD)"),
         ("Commodity (Gold PAXG)", "Gold\n(PAXG)"),
+        ("POLYMARKET", "Polymarket\n(4 CLOB)"),
     ]
     x = np.arange(len(markets))
     w = 0.19
-    for i, (mkey, label, col) in enumerate([
-        ("har_1s", "HAR (1s)", C_HAR),
-        ("lightgbm", "LightGBM", C_LGB),
-        ("transformer", "EventTransformer", C_TFM),
-        ("flowssm", "TickSSM (Ours)", C_SSM),
+    for i, (mkey, pkey, label, col) in enumerate([
+        ("har_1s", "har_1s", "HAR (1s)", C_HAR),
+        ("lightgbm", "lightgbm", "LightGBM", C_LGB),
+        ("transformer", "transformer", "EventTransformer", C_TFM),
+        ("flowssm", "tickssm", "TickSSM (Ours)", C_SSM),
     ]):
         vals = []
         for mk, _ in markets:
-            rows = [r["tasks"]["count_5s"][mkey]["ic"] for r in cm if r["market"] == mk]
+            if mk == "POLYMARKET":
+                rows = [r["count_5s"][pkey]["ic"] for r in poly]
+            else:
+                rows = [r["tasks"]["count_5s"][mkey]["ic"] for r in cm if r["market"] == mk]
             vals.append(float(np.mean(rows)))
         bars = ax1.bar(x + (i - 1.5) * w, vals, w, color=col, edgecolor="white", lw=0.5, label=label)
         if mkey == "flowssm":
             for b, v in zip(bars, vals):
-                ax1.text(b.get_x() + b.get_width() / 2, v + 0.015, f"{v:.2f}", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color=C_SSM)
+                ax1.text(b.get_x() + b.get_width() / 2, v + 0.015, f"{v:.2f}", ha="center", va="bottom", fontsize=6.4, fontweight="bold", color=C_SSM)
 
     ax1.axhline(0.0, color="#333333", lw=0.6)
     ax1.set_xticks(x)
-    ax1.set_xticklabels([lbl for _, lbl in markets], fontsize=7.5)
+    ax1.set_xticklabels([lbl for _, lbl in markets], fontsize=7.0)
     ax1.set_ylabel("5s Arrival Intensity IC (Zero-Shot)")
-    ax1.set_ylim(-0.12, 0.92)
-    ax1.set_title("(a) Cross-Market Transfer (3.49M Events)")
-    ax1.legend(loc="upper left", ncol=2, fontsize=6.4, handlelength=1.1, columnspacing=0.7)
+    ax1.set_ylim(-0.12, 0.94)
+    ax1.set_title("(a) Cross-Market Transfer (5 Markets, 3.51M)")
+    ax1.legend(loc="upper left", ncol=2, fontsize=6.2, handlelength=1.1, columnspacing=0.6)
 
     # Panel (b): Head-to-head vs Kronos-small (24.7M) & Chronos-Bolt-Small (48M) on 640 5s windows
     models_b = [
