@@ -301,12 +301,73 @@ def plot_fig6_vol_showcase() -> None:
     save_fig(fig, "fig_vol_showcase")
 
 
+def plot_fig7_cross_market_and_tsfm() -> None:
+    cm = json.loads((RES / "cross_market_results.json").read_text())
+    tsfm = json.loads((RES / "tsfm_head_to_head.json").read_text())
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.75), gridspec_kw={"width_ratios": [1.25, 1.0]})
+
+    # Panel (a): Cross-market zero-shot arrival intensity (Count-5s IC) across 4 asset classes
+    markets = [
+        ("US Equities (NASDAQ)", "NASDAQ\nEquities (5)"),
+        ("Spot Crypto (Binance)", "Spot Crypto\n(BTC, ETH)"),
+        ("Spot FX (EUR/USD)", "Spot FX\n(EUR/USD)"),
+        ("Commodity (Gold PAXG)", "Gold\n(PAXG)"),
+    ]
+    x = np.arange(len(markets))
+    w = 0.19
+    for i, (mkey, label, col) in enumerate([
+        ("har_1s", "HAR (1s)", C_HAR),
+        ("lightgbm", "LightGBM", C_LGB),
+        ("transformer", "EventTransformer", C_TFM),
+        ("flowssm", "FlowSSM (Ours)", C_SSM),
+    ]):
+        vals = []
+        for mk, _ in markets:
+            rows = [r["tasks"]["count_5s"][mkey]["ic"] for r in cm if r["market"] == mk]
+            vals.append(float(np.mean(rows)))
+        bars = ax1.bar(x + (i - 1.5) * w, vals, w, color=col, edgecolor="white", lw=0.5, label=label)
+        if mkey == "flowssm":
+            for b, v in zip(bars, vals):
+                ax1.text(b.get_x() + b.get_width() / 2, v + 0.015, f"{v:.2f}", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color=C_SSM)
+
+    ax1.axhline(0.0, color="#333333", lw=0.6)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([lbl for _, lbl in markets], fontsize=7.5)
+    ax1.set_ylabel("5s Arrival Intensity IC (Zero-Shot)")
+    ax1.set_ylim(-0.12, 0.92)
+    ax1.set_title("(a) Cross-Market Transfer (3.49M Events)")
+    ax1.legend(loc="upper left", ncol=2, fontsize=6.4, handlelength=1.1, columnspacing=0.7)
+
+    # Panel (b): Head-to-head vs Kronos-small (24.7M) & Chronos-Bolt-Small (48M) on 640 5s windows
+    models_b = [
+        ("kronos_small", "Kronos\n(24.7M)", "#E69F00"),
+        ("chronos_bolt_small", "Chronos-Bolt\n(48M)", "#7F7F7F"),
+        ("flowssm", "FlowSSM\n(2.73M)", C_SSM),
+        ("event_transformer", "EventTfm\n(3.24M)", C_TFM),
+    ]
+    xb = np.arange(len(models_b))
+    vol_means = [float(np.mean([r["vol_60s"][k]["ic"] for r in tsfm])) for k, _, _ in models_b]
+    colors_b = [c for _, _, c in models_b]
+    bars_b = ax2.bar(xb, vol_means, width=0.55, color=colors_b, edgecolor="white", lw=0.6)
+    for b, v in zip(bars_b, vol_means):
+        ax2.text(b.get_x() + b.get_width() / 2, v + 0.006, f"+{v:.3f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold")
+    ax2.set_xticks(xb)
+    ax2.set_xticklabels([lbl for _, lbl, _ in models_b], fontsize=7.2)
+    ax2.set_ylabel("Mean Vol-60s IC (640 5s Windows)")
+    ax2.set_ylim(0.0, 0.22)
+    ax2.set_title("(b) vs. Open-Source TSFMs (4 Shards)")
+
+    save_fig(fig, "fig_cross_market_and_tsfm")
+
+
 def main() -> None:
     plot_fig1_multiday_8d()
     plot_fig2_scaling_and_volcal()
     plot_fig4_passive_mm_and_decay()
     plot_fig5_latency_clean()
     plot_fig6_vol_showcase()
+    plot_fig7_cross_market_and_tsfm()
 
 
 if __name__ == "__main__":
