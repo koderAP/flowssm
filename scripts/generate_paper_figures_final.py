@@ -99,15 +99,15 @@ def plot_fig1_multiday_8d() -> None:
             label=label,
         )
         if mkey == "flowssm":
-            for b, m in zip(bars, means):
-                ax1.text(b.get_x() + b.get_width() / 2, m + 0.015, f"{m:.2f}", ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=C_SSM)
+            for b, m, s in zip(bars, means, sds):
+                ax1.text(b.get_x() + b.get_width() / 2, m + s + 0.015, f"{m:.2f}", ha="center", va="bottom", fontsize=6.8, fontweight="bold", color=C_SSM)
 
     ax1.set_xticks(x)
     ax1.set_xticklabels(sym_labels)
     ax1.set_ylabel("60s Volatility Pearson IC")
-    ax1.set_ylim(0.0, 0.82)
+    ax1.set_ylim(0.0, 0.90)
     ax1.set_title("(a) 8-Day Mean $\\pm$ 1 SD (40.97M Events)")
-    ax1.legend(loc="upper left", ncol=2, fontsize=6.6, handlelength=1.2, columnspacing=0.8)
+    ax1.legend(loc="upper left", ncol=2, fontsize=6.5, handlelength=1.1, columnspacing=0.7)
 
     # Right: Jan-2025 (6-10d OOT) vs Dec-2026 (23-Month OOT) regime stability
     regimes = ["Jan 2025\n(6-10d OOT)", "Dec 2026\n(23-Mo OOT)"]
@@ -256,11 +256,49 @@ def plot_fig5_latency_clean() -> None:
     ax2.set_xlabel("Event History Length $L$")
     ax2.set_ylabel("Streaming State Memory (KB)")
     ax2.set_title("(b) State Footprint vs. KV-Cache")
-    ax2.annotate("431$\\times$ smaller\n(171 KB vs 73.7 MB)", xy=(8192, tfm_mem[-1]), xytext=(350, 18000),
+    ax2.annotate("431$\\times$ smaller\n(171 KB vs 73.7 MB)", xy=(8192, tfm_mem[-1]), xytext=(650, 700),
                  arrowprops=dict(arrowstyle="->", color="#333333", lw=0.9), fontsize=7.2, fontweight="bold")
     ax2.legend(loc="upper left", fontsize=6.8)
 
     save_fig(fig, "fig_latency_final")
+
+
+def plot_fig6_vol_showcase() -> None:
+    vc = json.loads((RES / "vol_overlay_and_calibration.json").read_text())
+    sui = vc["sui"]
+    mins = np.array(sui["minutes"])
+    ts = sui["ts_1m"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.55), gridspec_kw={"width_ratios": [1.55, 1.0]})
+
+    # Left: full held-out window on zero-shot unseen SUIUSDT
+    ax1.plot(mins, ts["actual"], color="#222222", lw=1.1, alpha=0.85, label="Actual 60s RV")
+    ax1.plot(mins, ts["flowssm"], color=C_SSM, lw=1.35, label="FlowSSM (Ours)")
+    ax1.plot(mins, ts["lightgbm"], color=C_LGB, lw=0.95, alpha=0.7, ls="--", label="LightGBM")
+    ax1.plot(mins, ts["har_1s"], color=C_HAR, lw=0.95, alpha=0.75, ls=":", label="HAR (1s bars)")
+    ymax = min(55.0, float(np.percentile(ts["actual"], 99)) * 1.35)
+    ax1.set_ylim(0, ymax)
+    ax1.set_xlabel("Held-Out Wall-Clock Time (Minutes, Unseen SUIUSDT)")
+    ax1.set_ylabel("60s Realized Volatility (bps)")
+    ax1.set_title("(a) Full Held-Out Session Trace (Zero-Shot Unseen SUI)")
+    ax1.legend(loc="upper right", fontsize=6.5, ncol=2)
+
+    # Right: zoomed focus window around peak volatility burst
+    peak_idx = int(np.argmax(ts["actual"]))
+    lo = max(0, peak_idx - 25)
+    hi = min(len(mins), peak_idx + 35)
+    ax1.axvspan(mins[lo], mins[hi - 1], color="#FFF3CD", alpha=0.55, zorder=0)
+
+    ax2.plot(mins[lo:hi], ts["actual"][lo:hi], color="#222222", lw=1.25, alpha=0.9, label="Actual 60s RV")
+    ax2.plot(mins[lo:hi], ts["flowssm"][lo:hi], color=C_SSM, lw=1.6, label="FlowSSM (Ours)")
+    ax2.plot(mins[lo:hi], ts["lightgbm"][lo:hi], color=C_LGB, lw=1.05, ls="--", alpha=0.75, label="LightGBM")
+    ax2.plot(mins[lo:hi], ts["har_1s"][lo:hi], color=C_HAR, lw=1.05, ls=":", alpha=0.8, label="HAR (1s bars)")
+    ax2.set_ylim(0, ymax)
+    ax2.set_xlabel("Wall-Clock Time (Minutes, Zoomed Burst)")
+    ax2.set_ylabel("60s Realized Volatility (bps)")
+    ax2.set_title("(b) Zoomed Volatility Regime Spike")
+
+    save_fig(fig, "fig_vol_showcase")
 
 
 def main() -> None:
@@ -268,6 +306,7 @@ def main() -> None:
     plot_fig2_scaling_and_volcal()
     plot_fig4_passive_mm_and_decay()
     plot_fig5_latency_clean()
+    plot_fig6_vol_showcase()
 
 
 if __name__ == "__main__":

@@ -5,6 +5,8 @@
 
 **FlowSSM** is a self-supervised continuous-time order-flow foundation model built on a $\Delta t$-conditioned **Selective State-Space Model (SSM)** with exact **unit-DC-gain Zero-Order Hold (ZOH)** discretization, pretrained jointly with an intensity-free **Marked Temporal Point Process (MTPP)**, multi-horizon **Market-JEPA**, label-free multi-horizon stream summaries, and **VICReg** variance-covariance regularization.
 
+![FlowSSM Architecture](paper/figures/fig0_architecture.png)
+
 ---
 
 ## Key Results (40.97M Held-Out Events across 24 Full-Day Shards)

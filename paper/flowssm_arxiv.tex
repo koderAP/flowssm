@@ -1,213 +1,451 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[11pt]{article}
 
-\usepackage[margin=0.82in]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amsthm}
+\usepackage{newtxtext,newtxmath}
 \usepackage{booktabs}
+\usepackage{multirow}
 \usepackage{graphicx}
 \usepackage{microtype}
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{titlesec}
-\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
 
-\linespread{1.02}
-\captionsetup{font=small,labelfont=bf,skip=3pt}
-\titlespacing*{\section}{0pt}{9pt plus 2pt minus 1pt}{3pt plus 1pt}
-\titlespacing*{\subsection}{0pt}{7pt plus 1pt minus 1pt}{2pt plus 1pt}
-\titlespacing*{\paragraph}{0pt}{4pt plus 1pt}{6pt}
-\setlength{\textfloatsep}{7pt plus 2pt minus 1pt}
-\setlength{\intextsep}{6pt plus 2pt minus 1pt}
-\setlength{\floatsep}{6pt plus 2pt minus 1pt}
-\setlength{\parskip}{1pt}
-\setlength{\abovedisplayskip}{5pt plus 1pt minus 1pt}
-\setlength{\belowdisplayskip}{5pt plus 1pt minus 1pt}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 1pt minus 1pt}{3pt}
+\titlespacing*{\paragraph}{0pt}{4pt plus 1pt minus 1pt}{0.5em}
 
+\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
 \renewcommand{\topfraction}{0.92}
 \renewcommand{\bottomfraction}{0.88}
-\renewcommand{\textfraction}{0.06}
-\renewcommand{\floatpagefraction}{0.80}
-\setcounter{topnumber}{3}
-\setcounter{bottomnumber}{3}
-\setcounter{totalnumber}{5}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.82}
 
 \newtheorem{proposition}{Proposition}
 
-\title{\vspace{-1.4em}\textbf{FlowSSM: Continuous-Time Selective State-Space Foundation Models\\for High-Frequency Order Flow}\vspace{-0.4em}}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\second}[1]{\underline{#1}}
 
+\title{\textbf{FlowSSM: Continuous-Time Selective State-Space Foundation Models for High-Frequency Order Flow}}
 \author{
   Anubhav Pandey \\
-  \small Department of Computer Science and Engineering, IIT Delhi \\
-  \small \texttt{\url{https://github.com/koderAP/flowssm}}
+  Department of Computer Science and Engineering, Indian Institute of Technology Delhi \\
+  \texttt{https://github.com/koderAP/flowssm}
 }
-
-\date{\small December 2026\vspace{-0.8em}}
+\date{December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\noindent Pretrained time-series foundation models (Chronos, TimesFM, Moirai, Kronos) consistently fail to beat trivial persistence baselines on intraday financial data. We show that this failure arises from three structural mismatches with market microstructure: fixed-clock bar resampling, low signal-to-noise ratio in next-tick reconstruction, and hidden-state drift or dimensional collapse over long streaming horizons. We introduce \textbf{FlowSSM}, a continuous-time order-flow foundation model built on a $\Delta t$-conditioned Selective State-Space Model (SSM) with exact unit-DC-gain Zero-Order Hold (ZOH) discretization. Pretrained purely self-supervised across 8 Binance USD-M futures pairs without symbol identifiers using an intensity-free Log-Normal Mixture Marked Temporal Point Process (MTPP), multi-horizon Market-JEPA, label-free multi-horizon stream summaries, and VICReg regularization, FlowSSM guarantees bounded hidden states over unbounded streaming horizons (Proposition~\ref{prop:bounded}) and increases zero-shot RankMe effective rank by $34.4\times$ ($1.4 \to 48.2 / 192$). Across \textbf{40.97 million held-out events} spanning 24 full-day shards (5 days in January 2025 plus 3 days 23 months out-of-time in December 2026), frozen linear probes on FlowSSM rank first on 60s volatility across all three assets (\texttt{BTC}: $+0.512$ vs.\ $+0.482$ EventTransformer / $+0.311$ LightGBM IC; unseen \texttt{SUI}: $+0.600$ vs.\ $+0.563$ TFM; unseen \texttt{SOL}: $+0.568$ vs.\ $+0.517$ TFM; paired Wilcoxon $p = 6.5 \times 10^{-4}$ vs.\ EventTransformer across 24 shards, winning 18/24) and significantly outperform the matched \texttt{EventTransformer} and fixed-clock HAR on 5s arrival intensity (winning 23/24 shards vs.\ EventTransformer, $p = 2.4 \times 10^{-7}$, while stacking with LightGBM ranks first across all three symbols). On passive market-making, FlowSSM cuts 30s adverse selection by $80\%$ (matching LightGBM while the EventTransformer achieves lower pure directional toxicity). At inference, FlowSSM runs in $O(1)$ per tick with a constant 171\,KB state, achieving $4.46\times$ faster p50 ($7.30\times$ p99) latency and a $431\times$ smaller state than a KV-cached Transformer at $L=8{,}192$.
+Off-the-shelf time-series foundation models (Chronos, TimesFM, Moirai, Kronos) consistently fail to outperform trivial persistence forecasts on intraday financial data. We attribute this gap to three mismatches between standard discrete-clock sequence modeling and market microstructure: fixed-interval bar resampling discards irregular event arrival timing, next-tick token prediction allocates capacity to microstructure noise, and long-horizon streaming induces state drift or representation collapse. We introduce \textbf{FlowSSM}, a continuous-time order-flow foundation model built on a $\Delta t$-conditioned Selective State-Space Model (SSM) with exact unit-DC-gain Zero-Order Hold (ZOH) discretization. Pretrained purely self-supervised across eight Binance USD-M futures pairs without symbol identifiers, FlowSSM jointly optimizes an intensity-free Log-Normal Mixture Marked Temporal Point Process (MTPP), multi-horizon Market-JEPA latent prediction, label-free multi-horizon stream summaries, and VICReg variance-covariance regularization. We prove that unit-DC-gain ZOH discretization guarantees bounded hidden states over unbounded streaming horizons, and show empirically that combining ZOH with VICReg raises zero-shot RankMe effective rank by $34.4\times$ ($1.4 \to 48.2/192$). Across 40.97 million held-out events spanning 24 full-day shards (five days in January 2025 plus three days 23 months out-of-time in December 2026), frozen linear probes on FlowSSM outperform EWMA, fixed-clock time-series baselines (HAR, DLinear, GRU), supervised LightGBM, and a parameter-matched 3.24M \texttt{EventTransformer} on 60s volatility across all three tested assets (\texttt{BTC}: $+0.512$ vs.\ $+0.482$ EventTransformer and $+0.311$ LightGBM IC; unseen \texttt{SUI}: $+0.600$ vs.\ $+0.563$; unseen \texttt{SOL}: $+0.568$ vs.\ $+0.517$; paired Wilcoxon $p = 6.5 \times 10^{-4}$ vs.\ EventTransformer, winning 18/24 shards). On 5s arrival intensity, standalone FlowSSM outperforms EventTransformer (23/24 shards, $p = 2.4 \times 10^{-7}$) and HAR (22/24, $p = 6.0 \times 10^{-7}$), while stacking with LightGBM achieves the highest accuracy on all three symbols. In passive market-making simulations across all 24 shards, FlowSSM reduces 30s adverse selection by 80\% ($+0.509$ to $+0.103$ bps/fill, matching LightGBM while EventTransformer achieves lower pure directional toxicity). At inference, FlowSSM executes in $O(1)$ per tick with a constant 171\,KB state, achieving $4.46\times$ lower p50 ($7.30\times$ lower p99) CPU latency and a $431\times$ smaller state footprint than a KV-cached Transformer at $L = 8{,}192$ events.
 \end{abstract}
 
 % ============================================================================
 \section{Introduction}
 \label{sec:intro}
 
-Quantitative trading firms, including Hudson River Trading's AI Labs, Jane Street's event-level market modeling research, and J.P.\ Morgan's TradeFM~\cite{tradefm2026}, increasingly model markets as continuous sequences of raw order-book and trade events. In contrast, preregistered evaluations of off-the-shelf discrete-clock time-series foundation models (Chronos, TimesFM, Moirai, TiRex, Kronos) on intraday futures find that zero of 160 configurations beat a naive zero-return forecast~\cite{prereg2026}.
+Recent work in quantitative finance has shifted from hand-engineered tabular features toward foundation models trained directly on raw exchange event streams, as seen in industrial research at Hudson River Trading, Jane Street, and J.P.\ Morgan's TradeFM~\cite{tradefm2026}. By contrast, preregistered evaluations of general-purpose time-series foundation models (Chronos~\cite{ansari2024chronos}, TimesFM~\cite{das2024timesfm}, Moirai~\cite{woo2024moirai}, and Kronos~\cite{shi2025kronos}) on intraday equity-index futures show that none of 160 model-horizon combinations beat a trivial zero-return forecast~\cite{prereg2026}.
 
-Three core mismatches explain this gap: (1) \textbf{Irregular continuous time}: trades arrive in microsecond sweeps followed by multi-second lulls, so fixed-clock bars discard intra-bar clustering while quadratic attention ($O(L^2)$) with growing KV-caches cannot run on a sub-millisecond HFT hot path; (2) \textbf{Tick-level noise}: autoregressive next-token prediction spends capacity on unforecastable tick randomness rather than persistent volatility and liquidity regimes; and (3) \textbf{Streaming instability and latent collapse}: naive Euler state-space discretizations drift in norm when carried across $10^5$+ streaming events, while cosine-only JEPA objectives collapse into low-rank subspaces that break downstream linear probes under regime shifts.
+This divergence reflects three structural mismatches between discrete-clock forecasting models and high-frequency order flow. First, market activity unfolds in irregular continuous time: bursts of hundreds of trades occur within milliseconds during liquidity sweeps, followed by multi-second quiet periods. Resampling trades onto fixed 1-second or 1-minute bars discards intra-bar arrival clustering, while standard Transformers incur quadratic training cost and linearly growing KV-caches that become impractical on sub-millisecond inference paths. Second, next-tick autoregressive prediction spends most parameter capacity modeling high-frequency microstructure noise rather than persistent volatility, arrival intensity, and cumulative order-flow regimes. Third, evaluating continuous-time recurrences over $10^5+$ streaming events exposes unbounded steady-state gain in naive Euler discretizations, and cosine-similarity latent predictive objectives (JEPA) readily collapse into low-rank subspaces that make downstream linear probes ill-conditioned under regime shifts.
 
-We address all three with \textbf{FlowSSM}, an open-source C++20 and PyTorch foundation model and HFT evaluation suite. Our contributions are: (i) an exact unit-DC-gain $\Delta t$-conditioned Selective SSM with proven boundedness over unbounded horizons (Section~\ref{sec:method}); (ii) a collapse-free MTPP + Market-JEPA + summary + VICReg pretraining objective lifting zero-shot effective rank $34.4\times$; and (iii) a comprehensive \textbf{40.97M-event, 8-day benchmark} (including a 23-month out-of-time regime shift to December 2026 and live Binance Futures $O(1)$ streaming) comparing FlowSSM against EWMA, fixed-clock HAR/DLinear/GRU, LightGBM, and a parameter-matched pretrained \textbf{EventTransformer} on predictive accuracy, passive market-making adverse selection, latency decay, and hot-path streaming speed.
+In this paper, we present \textbf{FlowSSM}, an open-source C++20 and PyTorch order-flow foundation model and evaluation suite designed specifically around these constraints. Our main contributions are:
+\begin{enumerate}
+\item \textbf{Bounded continuous-time selective SSM.} We condition state-space discretization directly on physical inter-arrival time $\Delta t_i$ with multi-scale decay initialization and exact unit-DC-gain Zero-Order Hold (ZOH) discretization, proving that hidden states remain bounded over arbitrarily long streaming horizons (Proposition~\ref{prop:bounded}) while executing in $O(1)$ per tick (Algorithm~\ref{alg:step}).
+\item \textbf{Collapse-free multi-horizon pretraining.} We combine an intensity-free Log-Normal Mixture MTPP~\cite{shchur2020intensity}, multi-horizon Market-JEPA~\cite{assran2023ijepa}, label-free raw-stream summaries, and VICReg regularization~\cite{bardes2022vicreg}, increasing zero-shot RankMe effective rank~\cite{garrido2023rankme} by $34.4\times$ ($1.4 \to 48.2/192$).
+\item \textbf{Multi-day, 23-month out-of-time, and HFT execution benchmarks.} Using a zero-lookahead C++20 binary sharder and strict temporal embargoes across 40.97 million held-out events (including December 2026 data 23 months after pretraining and a live Binance Futures streaming test), we benchmark FlowSSM against EWMA, fixed-clock HAR/DLinear/GRU, LightGBM, and a parameter-matched pretrained \texttt{EventTransformer} on forecasting accuracy, passive market-making adverse selection, taker latency decay, and $O(1)$ hot-path latency.
+\end{enumerate}
 
 % ============================================================================
 \section{Related Work}
 \label{sec:related}
 
-Discrete-clock time-series foundation models (Chronos, TimesFM, Moirai) patch or tokenize fixed-interval bars and fail to beat trivial forecasts on intraday returns~\cite{prereg2026}. Finance-native event models such as TradeFM~\cite{tradefm2026} operate on raw trade streams via autoregressive Transformers. FlowSSM adopts the event-level paradigm but replaces quadratic attention with a continuous-time selective state-space backbone~\cite{gu2023mamba} driven directly by physical inter-arrival time $\Delta t_i$, unified with an intensity-free Log-Normal Mixture TPP~\cite{shchur2020intensity}, multi-horizon Market-JEPA~\cite{assran2023ijepa}, and VICReg~\cite{bardes2022vicreg}.
+\paragraph{Time-Series and Financial Foundation Models.}
+General-purpose time-series foundation models such as Chronos~\cite{ansari2024chronos}, TimesFM~\cite{das2024timesfm}, and Moirai~\cite{woo2024moirai} tokenize or patch fixed-interval sequences from largely non-financial corpora. Financial K-line foundation models such as Kronos~\cite{shi2025kronos} improve domain alignment via hierarchical candlestick tokenization, yet still operate on fixed-interval OHLCV bars and underperform simple persistence baselines on intraday futures returns~\cite{prereg2026}. Event-level market models such as MarketGPT~\cite{wheeler2024marketgpt}, MarS~\cite{li2024mars}, and TradeFM~\cite{tradefm2026} instead train directly on raw trade or order feeds using autoregressive Transformers. Table~\ref{tab:positioning} positions FlowSSM relative to these paradigms: it operates at raw trade-event granularity while replacing quadratic self-attention with a continuous-time selective SSM capable of constant-memory $O(1)$ streaming.
+
+\begin{table}[t]
+\centering
+\caption{Positioning of FlowSSM against existing general-purpose and financial foundation models.}
+\label{tab:positioning}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Model & Backbone & Granularity & Explicit $\Delta t$ & Step Complexity & Inference State & Pretraining Objective \\
+\midrule
+Chronos~\cite{ansari2024chronos} & Enc-Dec Transformer & Fixed bars & No & $O(L)$ & $O(L)$ KV-cache & Discrete token NLL \\
+TimesFM~\cite{das2024timesfm} & Decoder Transformer & Fixed patches & No & $O(L)$ & $O(L)$ KV-cache & Patch MSE \\
+Moirai~\cite{woo2024moirai} & Encoder Transformer & Fixed patches & No & $O(L^2)$ & Full window & Mixture NLL \\
+Kronos~\cite{shi2025kronos} & Decoder Transformer & Fixed K-lines & No & $O(L)$ & $O(L)$ KV-cache & Hierarchical BSQ NLL \\
+MarketGPT / MarS~\cite{wheeler2024marketgpt,li2024mars} & Decoder Transformer & Order stream & Bucketed & $O(L)$ & $O(L)$ KV-cache & Next-token NLL \\
+TradeFM~\cite{tradefm2026} & Decoder Transformer & Trade stream & Discretized & $O(L)$ & $O(L)$ KV-cache & Autoregressive NLL \\
+EventTransformer (Ours) & Decoder Transformer & Raw trades & Continuous & $O(L)$ & $O(L)$ KV-cache & MTPP + JEPA + Sum + VICReg \\
+\textbf{FlowSSM (Ours)} & \textbf{$\Delta t$-ZOH Selective SSM} & \textbf{Raw trades} & \textbf{Continuous} & \textbf{$O(1)$} & \textbf{171\,KB constant} & \textbf{MTPP + JEPA + Sum + VICReg} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{State-Space Models, Point Processes, and Joint-Embedding Architectures.}
+Structured state-space models such as S4~\cite{gu2022s4}, Mamba~\cite{gu2023mamba}, and Mamba-2~\cite{dao2024mamba2} achieve linear-time sequence modeling with recurrent inference, but derive discretization steps purely from token content without explicit physical timestamps $\Delta t_i$. Neural temporal point processes~\cite{mei2017neuralhawkes,shchur2020intensity} model irregular event arrival times via conditional intensities or closed-form intensity-free Log-Normal mixtures. Meanwhile, self-supervised vision frameworks such as I-JEPA~\cite{assran2023ijepa} and VICReg~\cite{bardes2022vicreg} avoid noisy pixel-level reconstruction by predicting normalized latent targets while regularizing embedding variance and covariance. FlowSSM integrates these mechanisms into a single continuous-time backbone tailored to high-frequency order flow~\cite{cont2014ofi}.
 
 % ============================================================================
-\section{Methodology}
+\section{Problem Formulation and Method}
 \label{sec:method}
 
-\subsection{Strictly Causal Continuous-Time Event Stream}
-Each raw trade $i$ is represented as an irregular marked event $e_i = (t_i, m_i)$ with non-decreasing microsecond timestamps $t_i$ and physical inter-arrival time $\Delta t_i = (t_i - t_{i-1}) \times 10^{-6} \ge 0$. We construct a 6-dimensional strictly causal input vector:
-\begin{align}
-  x_i = \big[&\log(1{+}\tfrac{\Delta t_i}{\tau_0}),\, s_i,\, \log(1{+}q_i), \nonumber \\
-  &z_{\text{ewma}},\, \operatorname{asinh}(\Delta p_i),\, \operatorname{asinh}(r_i)\big],
-\end{align}
-where $\tau_0=10^{-3}$\,s, $s_i \in \{-1, +1\}$ is taker aggressor side, $q_i$ is trade size, $z_{\text{ewma}}$ is the strictly trailing EWMA z-score of $\log(1{+}q_i)$ ($\alpha=10^{-3}$), $\Delta p_i$ is tick change clipped to $[-50, 50]$, and $r_i = 10^4 \log(p_i/p_{i-1})$\,bps. \textbf{No symbol identifier} is provided, enforcing universal microstructure dynamics that transfer zero-shot to unseen assets.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig0_architecture.pdf}
+\caption{\textbf{Overview of FlowSSM.} Left: the continuous-time unit-DC-gain ZOH Selective SSM block couples discretization directly to physical inter-arrival time $\Delta t_i$, running as an $O(\log L)$ parallel scan during training and an exact $O(1)$ streaming step (171\,KB state) at inference. Right: multi-horizon self-supervised pretraining combines an intensity-free Log-Normal Mixture MTPP head, multi-horizon Market-JEPA with an EMA target encoder, label-free raw-stream summaries, and VICReg decorrelation.}
+\label{fig:arch}
+\end{figure}
 
-\subsection{Unit-DC-Gain \texorpdfstring{$\Delta t$}{dt}-Conditioned Selective SSM}
-Each FlowSSM block applies pre-RMSNorm, a gated projection $(x_{\text{branch}}, z)$, and a causal depthwise 1D convolution ($d_{\text{conv}}=4$) to form $\tilde{x}_i \in \mathbb{R}^{D}$ ($D = 2 d_{\text{model}}$). Physical elapsed time directly modulates discretization:
-\begin{align}
-  \Delta_i^{\text{eff}} &= \operatorname{softplus}\!\big(W_\Delta \tilde{x}_i + w_t \log(1{+}\tfrac{\Delta t_i}{\tau_0})\big), \\
-  a_i &= \exp\!\big(-\Delta_i^{\text{eff}} \odot e^{A_{\log}}\big),
-\end{align}
-with $A_{\log}$ initialized log-uniformly over $[0.005, 2.0]$ across $N=16$ state channels to span millisecond bursts through 300s regimes. To guarantee stability across unbounded streaming rollouts, we use exact unit-DC-gain ZOH discretization:
-\begin{align}
-  h_i &= a_i \odot h_{i-1} + (1 - a_i) \odot (\tilde{x}_i \otimes B_i), \label{eq:zoh} \\
-  y_i &= \Big(\sum_{n=1}^{N} C_{i,n} h_{i,\cdot,n} + D_{\text{skip}} \odot \tilde{x}_i\Big) \odot \operatorname{SiLU}(z_i).
-\end{align}
+\subsection{Marked Event Stream and Probing Protocol}
+Let $\mathcal{S} = \{e_i = (t_i, m_i)\}_{i=1}^{N}$ denote a chronologically ordered stream of exchange trades with microsecond timestamps $t_1 \le t_2 \le \dots \le t_N$ and physical inter-arrival times $\Delta t_i = (t_i - t_{i-1}) \times 10^{-6} \ge 0$ (with $\Delta t_1 = 0$). Each trade mark $m_i$ contains aggressor direction $s_i \in \{-1, +1\}$ (taker sell vs.\ taker buy, derived from \texttt{is\_buyer\_maker}), executed quantity $q_i > 0$, tick price change $\Delta p_i = \text{clip}((p_i - p_{i-1}) / \delta_{\text{tick}}, -50, 50)$, and trade-to-trade log return $r_i = 10^4 \log(p_i / p_{i-1})$ in basis points. Each event is mapped to a 6-dimensional strictly causal input vector:
+\begin{equation}
+x_i = \big[\log(1 + \Delta t_i/\tau_0),\; s_i,\; \log(1 + q_i),\; z_{\text{ewma}}(\log(1 + q_i)),\; \operatorname{arcsinh}(\Delta p_i),\; \operatorname{arcsinh}(r_i)\big],
+\label{eq:input}
+\end{equation}
+where $\tau_0 = 10^{-3}$\,s and $z_{\text{ewma}}$ is a strictly trailing EWMA z-score ($\alpha = 10^{-3}$) computed prior to updating statistics at step $i$. No symbol identifier is passed to the encoder, forcing scale-invariant representations that transfer zero-shot to unseen instruments.
+
+To evaluate representation quality without task-specific fine-tuning, we freeze the pretrained backbone $f_\theta$, extract causal hidden states $h_t = f_\theta(e_1, \dots, e_t) \in \mathbb{R}^{d_{\text{model}}}$ continuously across each held-out day, and fit regularized linear probes (Ridge regression for continuous targets, logistic regression for rare jump classification) on purged train/test splits of the held-out asset.
+
+\subsection{Continuous-Time Unit-DC-Gain Selective SSM}
+Figure~\ref{fig:arch} (left) details a single FlowSSM block. Given layer input $u \in \mathbb{R}^{L \times d_{\text{model}}}$, we apply pre-RMSNorm~\cite{zhang2019rmsnorm}, a gated linear projection yielding $(x_{\text{branch}}, z) \in \mathbb{R}^{L \times D}$ with expansion $D = 2 d_{\text{model}}$, and a causal depthwise 1D convolution ($d_{\text{conv}} = 4$) followed by SiLU to produce $\tilde{x}_i \in \mathbb{R}^D$. Physical elapsed time directly modulates selective discretization:
+\begin{equation}
+\Delta_i^{\text{eff}} = \operatorname{softplus}\!\big(W_\Delta \tilde{x}_i + w_t \log(1 + \Delta t_i / \tau_0)\big), \qquad
+a_i = \exp\!\big(-\Delta_i^{\text{eff}} \odot \exp(A_{\log})\big) \in (0, 1)^{D \times N}.
+\label{eq:discretize}
+\end{equation}
+The decay matrix $A_{\log} \in \mathbb{R}^{D \times N}$ ($N = 16$) is initialized log-uniformly over $[0.005, 2.0]$ so fast modes decay over milliseconds while slow modes retain 60s to 300s volatility regimes. We update the hidden state via exact unit-DC-gain Zero-Order Hold (ZOH) discretization:
+\begin{equation}
+h_i = a_i \odot h_{i-1} + (1 - a_i) \odot (\tilde{x}_i \otimes B_i), \qquad
+y_i = \Big(\sum_{n=1}^{N} C_{i,n} h_{i,\cdot,n} + D_{\text{skip}} \odot \tilde{x}_i\Big) \odot \operatorname{SiLU}(z_i),
+\label{eq:zoh}
+\end{equation}
+followed by an output linear projection and residual connection.
 
 \begin{proposition}[Boundedness under Unbounded Streaming]
 \label{prop:bounded}
-Let $a_i \in (0,1)^{D \times N}$ and suppose $\|\tilde{x}_i \otimes B_i\|_\infty \le M$ for all $i \ge 1$. With $h_0 = 0$, recurrence~\eqref{eq:zoh} satisfies $\|h_i\|_\infty \le M$ for all $i \ge 1$, independent of sequence length $L$ and $\min A$.
+Let $a_i \in (0, 1)^{D \times N}$ and suppose $\|\tilde{x}_i \otimes B_i\|_\infty \le M$ for all $i \ge 1$. Starting from $h_0 = 0$, the exact ZOH recurrence~\eqref{eq:zoh} satisfies $\|h_i\|_\infty \le M$ for all $i \ge 1$, independent of sequence length $L$ and minimum decay rate $\min A$.
 \end{proposition}
 \begin{proof}
-By induction: $\|h_0\|_\infty = 0 \le M$. Given $\|h_{i-1}\|_\infty \le M$, each coordinate is a convex combination of $h_{i-1}$ and $\tilde{x}_i \otimes B_i$ with weights $a_i$ and $1-a_i$, so $|h_i| \le a_i M + (1-a_i) M = M$.
+We proceed by induction on $i$. For $i = 0$, $\|h_0\|_\infty = 0 \le M$. Assuming $\|h_{i-1}\|_\infty \le M$, each coordinate of $h_i$ is a convex combination of $h_{i-1}$ and $\tilde{x}_i \otimes B_i$ with weights $a_i \in (0,1)$ and $1 - a_i \in (0,1)$, so $|h_i| \le a_i M + (1 - a_i) M = M$.
 \end{proof}
 
-By contrast, naive Euler discretization $b_i = \Delta_i^{\text{eff}}(\tilde{x}_i \otimes B_i)$ has steady-state DC gain $\approx 1/A$, amplifying slow channels ($A=0.005$) by $200\times$ over $10^5$ ticks. During training, Eq.~\eqref{eq:zoh} runs via an exact $O(\log L)$ parallel associative scan in \texttt{float32}; at inference, it collapses to an exact $O(1)$ \texttt{step()} verified to match full and stateful-chunked scans within $10^{-4}$.
+By contrast, naive Euler discretization $b_i = \Delta_i^{\text{eff}}(\tilde{x}_i \otimes B_i)$ has steady-state DC gain $\Delta_i^{\text{eff}} / (1 - a_i) \approx 1/A$. For slow channels initialized at $A = 0.005$, this amplifies low-frequency drift by roughly $200\times$ when carried continuously over $10^5$ ticks beyond the 512-event training window. During training, Eq.~\eqref{eq:zoh} is computed in \texttt{float32} via an exact $O(\log L)$ parallel associative scan with optional initial-state carry; at inference, it reduces to the exact $O(1)$ per-tick update in Algorithm~\ref{alg:step}, verified by unit tests to match full and stateful-chunked scans within $10^{-4}$.
+
+\begin{algorithm}[t]
+\caption{Zero-Lookahead $O(1)$ Continuous-Time Streaming Step (\texttt{FlowSSM.step})}
+\label{alg:step}
+\small
+\begin{algorithmic}[1]
+\Require Incoming raw trade $e_i = (t_i, s_i, q_i, p_i)$; persistent layer states $\{(h^{(\ell)}_{i-1}, c^{(\ell)}_{i-1})\}_{\ell=1}^{6}$; trailing EWMA state
+\Ensure Causal embedding $u_i \in \mathbb{R}^{d_{\text{model}}}$; updated persistent states (171\,KB constant)
+\State Compute $\Delta t_i \gets (t_i - t_{i-1}) \times 10^{-6}$ and strictly causal features $x_i \in \mathbb{R}^6$ via Eq.~\eqref{eq:input}; update trailing EWMA statistics
+\State $u \gets \operatorname{SiLU}(W_{\text{in}} x_i + b_{\text{in}})$
+\For{$\ell = 1$ to $6$}
+  \State $(x_{\text{branch}}, z) \gets W_{\text{proj}}^{(\ell)} \operatorname{RMSNorm}^{(\ell)}(u)$
+  \State Shift 3-slot depthwise buffer $c^{(\ell)}_i \gets [c^{(\ell)}_{i-1, 1:}, x_{\text{branch}}]$; compute $\tilde{x} \gets \operatorname{SiLU}(\operatorname{Conv1D}^{(\ell)}(c^{(\ell)}_i))$
+  \State $\Delta^{\text{eff}} \gets \operatorname{softplus}(W_\Delta^{(\ell)} \tilde{x} + w_t^{(\ell)} \log(1 + \Delta t_i/\tau_0))$; \quad $a \gets \exp(-\Delta^{\text{eff}} \odot \exp(A_{\log}^{(\ell)}))$
+  \State $h^{(\ell)}_i \gets a \odot h^{(\ell)}_{i-1} + (1 - a) \odot (\tilde{x} \otimes B^{(\ell)}(\tilde{x}))$ \Comment{Exact unit-DC-gain ZOH (Prop.~\ref{prop:bounded})}
+  \State $y \gets \big(\sum_{n=1}^{N} C^{(\ell)}_n(\tilde{x}) h^{(\ell)}_{i,\cdot,n} + D_{\text{skip}}^{(\ell)} \odot \tilde{x}\big) \odot \operatorname{SiLU}(z)$; \quad $u \gets u + W_{\text{out}}^{(\ell)} y$
+\EndFor
+\State \Return $\operatorname{RMSNorm}_{\text{final}}(u)$ and updated states $\{(h^{(\ell)}_i, c^{(\ell)}_i)\}_{\ell=1}^{6}$
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{Joint Self-Supervised Pretraining Objective}
-FlowSSM minimizes $\mathcal{L} = \mathcal{L}_{\text{MTPP}} + \lambda_{\text{JEPA}} \mathcal{L}_{\text{JEPA}} + \lambda_{\text{sum}} \mathcal{L}_{\text{sum}} + \lambda_{\text{vic}} \mathcal{L}_{\text{VICReg}}$: (i) $\mathcal{L}_{\text{MTPP}}$ models $\log(\Delta t_{t+1}+10^{-5})$ via an 8-component Log-Normal Mixture~\cite{shchur2020intensity} and causally conditioned marks (side BCE, 4-component size GMM, 21-class tick move CE); (ii) $\mathcal{L}_{\text{JEPA}}$ predicts LayerNorm EMA target states ($\tau_{\text{EMA}}=0.99$) at horizons $H \in \{16, 64, 192, 384\}$ via cosine distance~\cite{assran2023ijepa}; (iii) $\mathcal{L}_{\text{sum}}$ predicts 5 label-free future window statistics (elapsed time, realized vol, signed return, net OFI, mean log-size) over each $H$; and (iv) $\mathcal{L}_{\text{VICReg}}$~\cite{bardes2022vicreg} enforces per-dim $\text{std} \ge 1$ and off-diagonal covariance decorrelation.
+As illustrated in Figure~\ref{fig:arch} (right), FlowSSM minimizes a four-term self-supervised objective:
+\begin{equation}
+\mathcal{L} = \mathcal{L}_{\text{MTPP}} + \lambda_{\text{JEPA}} \mathcal{L}_{\text{JEPA}} + \lambda_{\text{sum}} \mathcal{L}_{\text{sum}} + \lambda_{\text{vic}} \mathcal{L}_{\text{VICReg}},
+\label{eq:loss}
+\end{equation}
+with weights $\lambda_{\text{JEPA}} = 1.0$, $\lambda_{\text{sum}} = 2.0$, and $\lambda_{\text{vic}} = 1.0$.
 
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=0.98\textwidth]{figures/fig_multiday_8d.pdf}
-\caption{\textbf{40.97M-Event Multi-Day Evaluation (24 Full-Day Shards).} (a) 8-day Mean $\pm$ 1 SD Vol-60s Pearson IC across \texttt{BTCUSDT} (OOT) and zero-shot unseen \texttt{SUIUSDT} and \texttt{SOLUSDT}. FlowSSM outperforms EWMA, fixed-clock HAR, LightGBM, and the matched 3.24M \texttt{EventTransformer} on all three assets. (b) Regime stability from Jan 2025 (6 to 10d OOT) to Dec 2026 (23-month OOT, zero retraining).}
-\label{fig:multiday}
-\end{figure}
+\paragraph{Intensity-Free MTPP ($\mathcal{L}_{\text{MTPP}}$).}
+We factorize the next-event density as $p(\Delta t_{t+1}, m_{t+1} \mid h_t) = p(\Delta t_{t+1} \mid h_t)\, p(m_{t+1} \mid h_t, \Delta t_{t+1})$. Log inter-arrival time $\log(\Delta t_{t+1} + 10^{-5})$ is modeled by an 8-component Log-Normal Mixture~\cite{shchur2020intensity} with closed-form negative log-likelihood. A causal mark fusion MLP conditioned on $[h_t, \log(1 + \Delta t_{t+1}/\tau_0)]$ then predicts aggressor side (binary cross-entropy), causal log trade size (4-component Gaussian mixture NLL), and discretized tick price change over $[-10, +10]$ ticks (21-class cross-entropy).
 
-\begin{table}[htbp]
-\centering
-\caption{8-day multi-day evaluation (Mean $\pm$ SD across 24 full-day shards = 40.97M held-out events: 5 days Jan 2025 + 3 days Dec 2026). All neural backbones use frozen linear probes. Bold denotes best per symbol and task.}
-\label{tab:multiday}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccc}
-\toprule
-Symbol (8 Days) & Model & Vol-60s IC & Vol-60s $R^2$ & Count-5s IC & Count-5s $R^2$ & Ret-30s IC & Dec-2026 Vol IC (23mo OOT) \\
-\midrule
-\texttt{BTCUSDT} & EWMA (\texttt{vol\_300s} / \texttt{rate\_5s}) & $+0.297 \pm 0.218$ & $-1.09$ & $+0.680 \pm 0.096$ & $+0.39$ & $0.000$ & $+0.313 \pm 0.124$ \\
-(OOT, 26.4M) & HAR (1s/5s/30s/300s bars) & $+0.376 \pm 0.169$ & $-0.00$ & $+0.613 \pm 0.148$ & $+0.39$ & $+0.037 \pm 0.067$ & $+0.368 \pm 0.124$ \\
-& LightGBM (20 causal feats) & $+0.311 \pm 0.213$ & $-3.84$ & $+0.708 \pm 0.097$ & $+0.45$ & $+0.017 \pm 0.089$ & $+0.377 \pm 0.127$ \\
-& EventTransformer (3.24M, 15k) & $+0.482 \pm 0.092$ & $-0.10$ & $+0.673 \pm 0.077$ & $+0.29$ & $\mathbf{+0.112 \pm 0.046}$ & $+0.522 \pm 0.054$ \\
-& \textbf{FlowSSM (2.73M, Ours)} & $\mathbf{+0.512 \pm 0.093}$ & $\mathbf{+0.11}$ & $+0.720 \pm 0.078$ & $+0.48$ & $+0.105 \pm 0.060$ & $\mathbf{+0.528 \pm 0.050}$ \\
-& \textbf{LGB (Causal + FlowSSM)} & $+0.312 \pm 0.211$ & $-3.24$ & $\mathbf{+0.726 \pm 0.087}$ & $\mathbf{+0.50}$ & $+0.055 \pm 0.100$ & $+0.374 \pm 0.125$ \\
-\midrule
-\texttt{SUIUSDT} & EWMA & $+0.452 \pm 0.163$ & $+0.10$ & $+0.726 \pm 0.090$ & $+0.50$ & $0.000$ & $+0.581 \pm 0.074$ \\
-(Unseen, 6.2M) & HAR (1s/5s/30s/300s bars) & $+0.512 \pm 0.181$ & $+0.23$ & $+0.679 \pm 0.118$ & $+0.47$ & $-0.021 \pm 0.089$ & $+0.652 \pm 0.117$ \\
-& LightGBM (20 causal feats) & $+0.430 \pm 0.304$ & $-0.19$ & $+0.758 \pm 0.074$ & $+0.56$ & $\mathbf{+0.036 \pm 0.074}$ & $+0.674 \pm 0.127$ \\
-& EventTransformer (3.24M, 15k) & $+0.563 \pm 0.139$ & $+0.24$ & $+0.749 \pm 0.077$ & $+0.54$ & $+0.018 \pm 0.040$ & $+0.691 \pm 0.093$ \\
-& \textbf{FlowSSM (2.73M, Ours)} & $\mathbf{+0.600 \pm 0.131}$ & $\mathbf{+0.30}$ & $+0.765 \pm 0.070$ & $+0.57$ & $+0.017 \pm 0.042$ & $\mathbf{+0.721 \pm 0.091}$ \\
-& \textbf{LGB (Causal + FlowSSM)} & $+0.450 \pm 0.298$ & $-0.16$ & $\mathbf{+0.767 \pm 0.070}$ & $\mathbf{+0.58}$ & $+0.031 \pm 0.074$ & $+0.696 \pm 0.107$ \\
-\midrule
-\texttt{SOLUSDT} & EWMA & $+0.387 \pm 0.162$ & $+0.00$ & $+0.762 \pm 0.099$ & $+0.57$ & $0.000$ & $+0.433 \pm 0.047$ \\
-(Unseen, 8.4M) & HAR (1s/5s/30s/300s bars) & $+0.472 \pm 0.162$ & $+0.20$ & $+0.713 \pm 0.114$ & $+0.51$ & $+0.020 \pm 0.044$ & $+0.569 \pm 0.072$ \\
-& LightGBM (20 causal feats) & $+0.484 \pm 0.127$ & $+0.19$ & $+0.794 \pm 0.078$ & $+0.62$ & $+0.072 \pm 0.092$ & $+0.575 \pm 0.082$ \\
-& EventTransformer (3.24M, 15k) & $+0.517 \pm 0.128$ & $+0.18$ & $+0.766 \pm 0.091$ & $+0.57$ & $+0.035 \pm 0.066$ & $\mathbf{+0.658 \pm 0.008}$ \\
-& \textbf{FlowSSM (2.73M, Ours)} & $\mathbf{+0.568 \pm 0.113}$ & $\mathbf{+0.26}$ & $+0.783 \pm 0.087$ & $+0.59$ & $+0.045 \pm 0.088$ & $+0.655 \pm 0.011$ \\
-& \textbf{LGB (Causal + FlowSSM)} & $+0.491 \pm 0.132$ & $+0.20$ & $\mathbf{+0.801 \pm 0.076}$ & $\mathbf{+0.64}$ & $\mathbf{+0.079 \pm 0.093}$ & $+0.585 \pm 0.079$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
+\paragraph{Multi-Horizon Market-JEPA ($\mathcal{L}_{\text{JEPA}}$).}
+To encourage medium-horizon representations without reconstructing tick-level noise, an exponential moving average (EMA) target encoder ($\tau_{\text{EMA}} = 0.99$, stop-gradient) produces LayerNorm-normalized targets $h_{t+H}^{\text{EMA}}$ across four horizons $H \in \{16, 64, 192, 384\}$ events~\cite{assran2023ijepa}. Four lightweight two-layer MLP predictors minimize mean cosine distance $1 - \langle \hat{h}_{t+H}, h_{t+H}^{\text{EMA}} \rangle$ over normalized vectors.
+
+\paragraph{Multi-Horizon Raw-Stream Summaries ($\mathcal{L}_{\text{sum}}$).}
+A linear head predicts five label-free future window statistics computed directly from the raw event stream over each horizon $H$: $\log(1 + \sum \Delta t)$, $\log(1 + \text{RV})$, $\operatorname{arcsinh}(\sum r)$, net signed order-flow ratio, and mean $\log(1 + q)$, using smooth-$L_1$ loss.
+
+\paragraph{VICReg Anti-Collapse Regularizer ($\mathcal{L}_{\text{VICReg}}$).}
+On subsampled online embeddings $H_{\text{sub}} \in \mathbb{R}^{M \times d_{\text{model}}}$, we apply the variance hinge $\frac{1}{d}\sum_j \max(0, 1 - \sqrt{\operatorname{Var}(H_{\cdot, j}) + \epsilon})$ plus $0.04$ times the normalized sum of squared off-diagonal covariance entries~\cite{bardes2022vicreg}, preventing JEPA dimensional collapse and maintaining well-conditioned features for linear probing.
 
 % ============================================================================
 \section{Experimental Setup}
 \label{sec:setup}
 
-A zero-dependency C++20 binary sharder (\texttt{build\_shards.cpp}) converts Binance USD-M futures \texttt{aggTrades} into memory-mapped binary records with strict timestamp monotonicity checks and 20 causal continuous-time features over $\{1, 5, 30, 300\}$\,s. We pretrain both \textbf{FlowSSM} (2.73M params, $d_{\text{model}}=192$, 6 layers, $d_{\text{state}}=16$, $L=512$, peak VRAM $4.58$\,GB on NVIDIA A40) and a parameter-matched causal \textbf{EventTransformer} (3.24M params, 6 layers, 6 heads, PyTorch SDPA, identical 40 shards and identical MTPP + JEPA + Summary + VICReg objective, 15,000 steps) on 8 liquid pairs (\texttt{BTC, ETH, BNB, XRP, DOGE, ADA, LINK, AVAX}; 2025-01-06 to 2025-01-10).
+\paragraph{Data Pipeline and Leakage Controls.}
+We implement a zero-dependency C++20 binary sharder that converts public Binance USD-M futures \texttt{aggTrades} dumps into memory-mapped fixed-width binary shards while asserting timestamp monotonicity and computing 20 strictly causal continuous-time exponentially decayed features over $\{1, 5, 30, 300\}$\,s horizons (Appendix~\ref{app:data}). Pretraining uses 40 daily shards spanning eight liquid pairs (\texttt{BTC}, \texttt{ETH}, \texttt{BNB}, \texttt{XRP}, \texttt{DOGE}, \texttt{ADA}, \texttt{LINK}, \texttt{AVAX}; January 6 to 10, 2025).
 
-We evaluate on \textbf{24 full-day held-out shards (40.97M events)} across out-of-time \texttt{BTCUSDT} and zero-shot unseen \texttt{SUIUSDT} and \texttt{SOLUSDT}: 5 consecutive days in January 2025 (2025-01-16..20, 6 to 10 days OOT) plus \textbf{3 days in December 2026 (2026-12-01..03, 23 months OOT, with BTC trading at $\sim$\$44.6k vs.\ $\sim$\$100k during pretraining)}. Probe splits inside each day use 2,048-event purged embargoes.
+Evaluation spans \textbf{24 full-day held-out shards totaling 40.97 million events} across out-of-time \texttt{BTCUSDT} (26.4M events) and two zero-shot unseen symbols, \texttt{SUIUSDT} (6.2M events) and \texttt{SOLUSDT} (8.4M events): five consecutive days in January 2025 (January 16 to 20, a 6 to 10 day gap) plus three days in December 2026 (December 1 to 3, a \textbf{23-month out-of-time regime shift} during which BTC traded near \$44.6k vs.\ \$100k during pretraining). Within every test shard, probe train (70\%), validation (15\%), and test (15\%) splits are separated by 2,048-event purged embargoes.
+
+\paragraph{Model Configurations and Baselines.}
+Table~\ref{tab:config} summarizes the matched architectures of \textbf{FlowSSM} and our pretrained \textbf{EventTransformer} baseline, both trained with AdamW~\cite{loshchilov2017adamw} on the exact same 40 shards and identical four-term pretraining loss on an NVIDIA A40 (BF16 AMP, peak VRAM $\le 4.6$\,GB). We additionally compare against trivial persistence baselines (EWMA \texttt{vol\_300s}, EWMA \texttt{rate\_5s}, zero-return), three strictly causal fixed-clock 1-second bar time-series models (Corsi's HAR~\cite{corsi2009har} over 1s/5s/30s/300s bars, DLinear~\cite{zeng2023dlinear} over $60 \times 1$s bars, and a 2-layer Fixed-Clock GRU over $60 \times 1$s sequences), and supervised 200-tree LightGBM~\cite{ke2017lightgbm} on all 20 C++ causal features (baseline hyperparameters in Appendix~\ref{app:impl}).
+
+\begin{table}[t]
+\centering
+\caption{Architecture and pretraining configuration for FlowSSM and the matched EventTransformer baseline.}
+\label{tab:config}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+Hyperparameter & FlowSSM (Ours) & EventTransformer (Baseline) \\
+\midrule
+Trainable parameters & 2,729,358 & 3,240,462 \\
+Layers / Width ($d_{\text{model}}$) & 6 / 192 & 6 / 192 (6 heads, FFN $4\times$) \\
+Sequence mixing & $\Delta t$-ZOH Selective SSM ($N{=}16, d_{\text{conv}}{=}4$) & Causal Multi-Head SDPA \\
+Context length / Pretrain steps & 512 events / $\sim$14.5k steps (8h A40) & 512 events / 15,000 steps \\
+Optimizer / LR schedule & AdamW ($\text{lr}{=}10^{-3}$, wd $10^{-2}$, cosine) & AdamW ($\text{lr}{=}10^{-3}$, wd $10^{-2}$, cosine) \\
+Pretraining objective & MTPP + JEPA + Summary + VICReg & MTPP + JEPA + Summary + VICReg \\
+Inference state & Stateful carry (171\,KB constant) & Chunked 512-event windows \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 % ============================================================================
-\section{Results and Analysis}
+\section{Empirical Results}
 \label{sec:experiments}
 
-\subsection{40.97M-Event Multi-Day \& 23-Month OOT Results}
-Table~\ref{tab:multiday} and Figure~\ref{fig:multiday} summarize performance across all 24 full-day shards. \textbf{FlowSSM} ranks \textbf{\#1 on 60s volatility IC and $R^2$ across all three symbols}, outperforming EWMA, fixed-clock HAR, supervised 200-tree LightGBM, and the matched 3.24M \texttt{EventTransformer} (\texttt{BTC}: $+0.512$ vs.\ $+0.482$ TFM / $+0.311$ LGB, only positive $R^2=+0.11$; unseen \texttt{SUI}: $+0.600$ vs.\ $+0.563$ TFM; unseen \texttt{SOL}: $+0.568$ vs.\ $+0.517$ TFM). Because day-to-day market volatility induces cross-day IC variance ($\text{SD} \approx 0.09$ to $0.13$), we run paired tests across all 24 shards: FlowSSM significantly outperforms \texttt{EventTransformer} on Vol-60s IC (mean gain $+0.040$, winning \textbf{18/24} shards; paired $t$-test $p = 6.7 \times 10^{-4}$, Wilcoxon $p = 6.5 \times 10^{-4}$), Vol-60s $R^2$ (winning \textbf{19/24}, Wilcoxon $p = 1.5 \times 10^{-4}$), and beats LightGBM (\textbf{21/24}, $p = 1.7 \times 10^{-6}$) and HAR (\textbf{19/24}, $p = 5.3 \times 10^{-5}$). On 5s arrival intensity, standalone FlowSSM significantly outperforms \texttt{EventTransformer} (\textbf{23/24} shards, Wilcoxon $p = 2.4 \times 10^{-7}$) and HAR (\textbf{22/24}, $p = 6.0 \times 10^{-7}$), matches LightGBM overall (13/24, $p = 0.68$, winning on \texttt{BTC} and \texttt{SUI} while LightGBM leads on \texttt{SOL}), and stacking (\texttt{LGB+FlowSSM}) achieves the highest Count-5s IC and $R^2$ across all three symbols. Crucially, on \textbf{last week's December 2026 data (23 months OOT, zero retraining)}, FlowSSM exhibits zero decay, maintaining Vol-60s IC of $+0.528$ (\texttt{BTC}), $+0.721$ (unseen \texttt{SUI}), and $+0.655$ (unseen \texttt{SOL}). On 2025-01-16 fixed-clock baselines (1s bars), DLinear and 2-layer GRU similarly lag FlowSSM by 15 to 40 IC points (\texttt{BTC} Vol IC: DLinear $+0.298$, GRU $+0.071$ vs.\ FlowSSM $+0.469$).
+\subsection{Multi-Day and 23-Month Out-of-Time Forecasting (40.97M Events)}
+Table~\ref{tab:multiday} and Figure~\ref{fig:multiday} report 8-day Mean $\pm$ SD accuracy across all 24 full-day shards (per-day breakdown in Appendix~\ref{app:perday}). On 60s realized volatility, standalone frozen linear probes on FlowSSM achieve the highest IC and $R^2$ on all three assets (\texttt{BTC}: $+0.512$ vs.\ $+0.482$ EventTransformer and $+0.311$ LightGBM, with the only positive $R^2 = +0.11$; unseen \texttt{SUI}: $+0.600$ vs.\ $+0.563$ EventTransformer; unseen \texttt{SOL}: $+0.568$ vs.\ $+0.517$ EventTransformer). Because intraday volatility regimes vary across days ($\text{SD} \approx 0.09$ to $0.13$), we evaluate paired differences across all 24 shards (Table~\ref{tab:paired}): FlowSSM significantly outperforms \texttt{EventTransformer} on Vol-60s IC (mean gain $+0.040$, winning 18/24 shards; paired $t$-test $p = 6.7 \times 10^{-4}$, Wilcoxon $p = 6.5 \times 10^{-4}$) and Vol-60s $R^2$ (winning 19/24, Wilcoxon $p = 1.5 \times 10^{-4}$), as well as LightGBM (21/24, $p = 1.7 \times 10^{-6}$) and HAR (19/24, $p = 5.3 \times 10^{-5}$).
 
-\begin{figure}[htbp]
+On 5s arrival intensity, standalone FlowSSM significantly outperforms \texttt{EventTransformer} (23/24 shards, Wilcoxon $p = 2.4 \times 10^{-7}$) and HAR (22/24, $p = 6.0 \times 10^{-7}$), matches LightGBM overall (13/24, $p = 0.68$, leading on \texttt{BTC} and \texttt{SUI} while LightGBM leads on \texttt{SOL}), and stacking (\texttt{LGB+FlowSSM}) attains the highest Count-5s IC and $R^2$ across all three symbols. On the December 2026 shards (23 months after pretraining, zero retraining), FlowSSM shows no degradation, maintaining Vol-60s IC of $+0.528$ (\texttt{BTC}), $+0.721$ (unseen \texttt{SUI}), and $+0.655$ (unseen \texttt{SOL}). On the 2025-01-16 fixed-clock bar benchmarks, DLinear and 2-layer GRU likewise trail FlowSSM by 15 to 40 IC points (\texttt{BTC} Vol IC: DLinear $+0.298$, GRU $+0.071$ vs.\ FlowSSM $+0.469$).
+
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.98\textwidth]{figures/fig_scaling_and_volcal.pdf}
-\caption{\textbf{Scaling Law \& Reliability.} (a) Frozen-probe Vol-60s IC scales cleanly from step 0 (random init) to 14k steps, surpassing HAR and LightGBM within 2k steps. (b) Decile calibration ($\pm 1\text{ SE}$) on unseen \texttt{SUIUSDT} tracks $y=x$ closely while LightGBM overshoots.}
+\includegraphics[width=\linewidth]{figures/fig_multiday_8d.pdf}
+\caption{\textbf{Multi-Day Evaluation across 40.97M Held-Out Events (24 Shards).} (a) 8-day Mean $\pm$ 1 SD Vol-60s IC across \texttt{BTCUSDT} and unseen \texttt{SUIUSDT}/\texttt{SOLUSDT}. (b) Regime stability from Jan 2025 (6 to 10d OOT) to Dec 2026 (23-month OOT, zero retraining).}
+\label{fig:multiday}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{8-day multi-day evaluation (Mean $\pm$ SD across 24 full-day shards = 40.97M events: 5 days Jan 2025 + 3 days Dec 2026). All neural backbones use frozen linear probes. \textbf{Bold} and \underline{underline} denote best and second-best per symbol and metric.}
+\label{tab:multiday}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Symbol (8 Days) & Model & Vol-60s IC ($\uparrow$) & Vol-60s $R^2$ ($\uparrow$) & Count-5s IC ($\uparrow$) & Count-5s $R^2$ ($\uparrow$) & Ret-30s IC ($\uparrow$) & Dec-2026 Vol IC ($\uparrow$) \\
+\midrule
+\texttt{BTCUSDT} & EWMA (\texttt{vol\_300s} / \texttt{rate\_5s}) & $+0.297 \pm 0.218$ & $-1.09$ & $+0.680 \pm 0.096$ & $+0.39$ & $0.000$ & $+0.313 \pm 0.124$ \\
+(OOT, 26.4M) & HAR (1s/5s/30s/300s bars) & $+0.376 \pm 0.169$ & \second{$-0.00$} & $+0.613 \pm 0.148$ & $+0.39$ & $+0.037 \pm 0.067$ & $+0.368 \pm 0.124$ \\
+ & LightGBM (20 causal feats) & $+0.311 \pm 0.213$ & $-3.84$ & $+0.708 \pm 0.097$ & $+0.45$ & $+0.017 \pm 0.089$ & $+0.377 \pm 0.127$ \\
+ & EventTransformer (3.24M, 15k) & \second{$+0.482 \pm 0.092$} & $-0.10$ & $+0.673 \pm 0.077$ & $+0.29$ & \best{$+0.112 \pm 0.046$} & \second{$+0.522 \pm 0.054$} \\
+ & \textbf{FlowSSM (2.73M, Ours)} & \best{$+0.512 \pm 0.093$} & \best{$+0.11$} & \second{$+0.720 \pm 0.078$} & \second{$+0.48$} & \second{$+0.105 \pm 0.060$} & \best{$+0.528 \pm 0.050$} \\
+ & \textbf{LGB (Causal + FlowSSM)} & $+0.312 \pm 0.211$ & $-3.24$ & \best{$+0.726 \pm 0.087$} & \best{$+0.50$} & $+0.055 \pm 0.100$ & $+0.374 \pm 0.125$ \\
+\midrule
+\texttt{SUIUSDT} & EWMA & $+0.452 \pm 0.163$ & $+0.10$ & $+0.726 \pm 0.090$ & $+0.50$ & $0.000$ & $+0.581 \pm 0.074$ \\
+(Unseen, 6.2M) & HAR (1s/5s/30s/300s bars) & $+0.512 \pm 0.181$ & $+0.23$ & $+0.679 \pm 0.118$ & $+0.47$ & $-0.021 \pm 0.089$ & $+0.652 \pm 0.117$ \\
+ & LightGBM (20 causal feats) & $+0.430 \pm 0.304$ & $-0.19$ & $+0.758 \pm 0.074$ & $+0.56$ & \best{$+0.036 \pm 0.074$} & $+0.674 \pm 0.127$ \\
+ & EventTransformer (3.24M, 15k) & \second{$+0.563 \pm 0.139$} & \second{$+0.24$} & $+0.749 \pm 0.077$ & $+0.54$ & $+0.018 \pm 0.040$ & $+0.691 \pm 0.093$ \\
+ & \textbf{FlowSSM (2.73M, Ours)} & \best{$+0.600 \pm 0.131$} & \best{$+0.30$} & \second{$+0.765 \pm 0.070$} & \second{$+0.57$} & $+0.017 \pm 0.042$ & \best{$+0.721 \pm 0.091$} \\
+ & \textbf{LGB (Causal + FlowSSM)} & $+0.450 \pm 0.298$ & $-0.16$ & \best{$+0.767 \pm 0.070$} & \best{$+0.58$} & \second{$+0.031 \pm 0.074$} & \second{$+0.696 \pm 0.107$} \\
+\midrule
+\texttt{SOLUSDT} & EWMA & $+0.387 \pm 0.162$ & $+0.00$ & $+0.762 \pm 0.099$ & $+0.57$ & $0.000$ & $+0.433 \pm 0.047$ \\
+(Unseen, 8.4M) & HAR (1s/5s/30s/300s bars) & $+0.472 \pm 0.162$ & \second{$+0.20$} & $+0.713 \pm 0.114$ & $+0.51$ & $+0.020 \pm 0.044$ & $+0.569 \pm 0.072$ \\
+ & LightGBM (20 causal feats) & $+0.484 \pm 0.127$ & $+0.19$ & \second{$+0.794 \pm 0.078$} & \second{$+0.62$} & \second{$+0.072 \pm 0.092$} & $+0.575 \pm 0.082$ \\
+ & EventTransformer (3.24M, 15k) & \second{$+0.517 \pm 0.128$} & $+0.18$ & $+0.766 \pm 0.091$ & $+0.57$ & $+0.035 \pm 0.066$ & \best{$+0.658 \pm 0.008$} \\
+ & \textbf{FlowSSM (2.73M, Ours)} & \best{$+0.568 \pm 0.113$} & \best{$+0.26$} & $+0.783 \pm 0.087$ & $+0.59$ & $+0.045 \pm 0.088$ & \second{$+0.655 \pm 0.011$} \\
+ & \textbf{LGB (Causal + FlowSSM)} & $+0.491 \pm 0.132$ & \second{$+0.20$} & \best{$+0.801 \pm 0.076$} & \best{$+0.64$} & \best{$+0.079 \pm 0.093$} & $+0.585 \pm 0.079$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Pretraining Scaling, Calibration, and Collapse Ablation}
+Figure~\ref{fig:scaling}(a) tracks frozen-probe Vol-60s IC across saved pretraining checkpoints from step 0 (random initialization) to step 14,000. On unseen \texttt{SUIUSDT}, IC rises from $+0.296$ (step 0) to $+0.449$ (step 10k), surpassing HAR and LightGBM within 2,000 steps; on \texttt{BTCUSDT}, IC rises from $+0.326$ to $+0.469$ while $R^2$ moves from $-0.191$ to $+0.089$. Figure~\ref{fig:scaling}(b) shows decile calibration ($\pm 1$ SE) on unseen \texttt{SUIUSDT}: FlowSSM closely tracks the ideal $y=x$ diagonal whereas LightGBM over-predicts upper deciles (a qualitative 1-minute volatility trace showcase is shown in Appendix~\ref{app:showcase}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_scaling_and_volcal.pdf}
+\caption{\textbf{Scaling Law and Calibration.} (a) Frozen-probe Vol-60s IC from step 0 (random init) to 14k pretraining steps relative to HAR and LightGBM. (b) Decile calibration ($\pm 1$ SE) on zero-shot unseen \texttt{SUIUSDT} against $y=x$.}
 \label{fig:scaling}
 \end{figure}
 
-\begin{figure}[htbp]
+Figure~\ref{fig:ablation} isolates the effect of unit-DC-gain ZOH discretization and VICReg regularization on 25,000 unseen \texttt{SOLUSDT} events. Without VICReg and ZOH, the ablated Euler model collapses to a RankMe effective rank~\cite{garrido2023rankme} of $1.4/192$ ($\min_d \sigma_d = 0.078$), causing severe Ridge ill-conditioning under regime shifts. Full FlowSSM increases effective rank by $34.4\times$ to $48.2/192$ ($\min_d \sigma_d = 0.455$, mean $\sigma_d = 0.883$) while maintaining bounded streaming activation norms.
+
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.98\textwidth]{figures/fig4_representation_diagnostics.pdf}
-\caption{\textbf{Eliminating Dimensional Collapse (25k Unseen \texttt{SOLUSDT} Events).} The ablated model (Euler discretization without VICReg) collapses to RankMe effective rank $1.4/192$; full FlowSSM (ZOH + VICReg) lifts effective rank $34.4\times$ to $48.2/192$ ($\min_d \sigma_d: 0.078 \to 0.455$).}
-\label{fig:repr}
+\includegraphics[width=\linewidth]{figures/fig4_representation_diagnostics.pdf}
+\caption{\textbf{Collapse Ablation on 25,000 Unseen \texttt{SOLUSDT} Events.} The ablated Euler model without VICReg collapses to RankMe effective rank $1.4/192$; full FlowSSM (ZOH + VICReg) reaches $48.2/192$ ($34.4\times$ higher, $\min_d \sigma_d: 0.078 \to 0.455$).}
+\label{fig:ablation}
 \end{figure}
 
-\subsection{Scaling Law, Calibration, and Collapse Ablation}
-Figure~\ref{fig:scaling}(a) verifies smooth pretraining scaling from random initialization (step 0: \texttt{SUI} IC $+0.296$, \texttt{BTC} $+0.326$) to step 14k ($+0.449$ / $+0.469$), proving that self-supervised compute, rather than architecture alone, drives transfer. Figure~\ref{fig:scaling}(b) confirms tight decile calibration along $y=x$ on unseen \texttt{SUIUSDT}. Figure~\ref{fig:repr} directly quantifies our ZOH + VICReg ablation on 25,000 unseen \texttt{SOLUSDT} events: removing VICReg causes severe collapse (\textbf{RankMe effective rank $1.4 / 192$}), whereas full FlowSSM achieves a \textbf{34.4$\times$ increase to $48.2 / 192$} ($\min_d \sigma_d = 0.455$, mean $\sigma_d = 0.883$).
+\subsection{HFT Execution: Passive Market-Making, Latency Decay, and Live Streaming}
+Aggressive taker-only strategies on trades-only data face tight exchange fee margins: applying a strictly causal 5-second EMA smoother (\texttt{EMA5s}) reduces \texttt{BTCUSDT} turnover $60\times$ (from 12,573 raw tick trades to 210 trades over 280.7 minutes) and yields $+64.3$ bps gross on \texttt{BTCUSDT} and $+88.1$ bps gross on unseen \texttt{SOLUSDT} at 5\,ms fill latency (Figure~\ref{fig:mm}(b)), but remains slightly negative after standard 0.5 to 1.0 bps taker fees.
 
-\begin{figure}[htbp]
+In practice, high-frequency desks primarily deploy order-flow models for passive quoting and adverse-selection avoidance. Across all 24 held-out shards (40.97M events, Figure~\ref{fig:mm}(a)), an unfiltered passive market-maker (100\% fill rate) incurs $+0.509$ bps/fill of 30s adverse selection ($+0.491$ bps net edge at a 1 bps half-spread). Pulling resting quotes when FlowSSM's directional toxicity score exceeds a train-calibrated threshold reduces adverse selection by 80\% ($+0.103$ bps/fill at 40\% fill rate, raising net edge to $+0.897$ bps/fill), outperforming EWMA ($+0.392$) and tying LightGBM ($+0.105$). On pure 30s directional toxicity filtering, the matched \texttt{EventTransformer} performs strongest ($-0.151$ bps/fill at 40\% fill rate), illustrating a clear trade-off: FlowSSM leads on continuous-time volatility, arrival intensity, and $O(1)$ hot-path latency, whereas dense self-attention extracts sharper 30s directional toxicity.
+
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.98\textwidth]{figures/fig_passive_mm_and_decay.pdf}
-\caption{\textbf{HFT Execution Benchmarks.} (a) 24-shard average Passive Market-Making 30s adverse selection vs.\ fill rate across 40.97M events: FlowSSM cuts adverse selection by $80\%$ ($+0.509 \to +0.103$\,bps/fill). (b) Full-day execution latency decay ($\delta \in [0, 1000]$\,ms) for \texttt{FlowSSM (EMA5s)}.}
-\label{fig:hft}
+\includegraphics[width=\linewidth]{figures/fig_passive_mm_and_decay.pdf}
+\caption{\textbf{HFT Execution Benchmarks.} (a) 24-shard average passive market-making 30s adverse selection vs.\ fill rate across 40.97M events. (b) Full-day execution latency decay ($\delta \in [0, 1000]$\,ms) for FlowSSM (\texttt{EMA5s}).}
+\label{fig:mm}
 \end{figure}
 
-\begin{figure}[htbp]
+\subsection{Hot-Path Streaming Latency and Live Exchange Verification}
+Figure~\ref{fig:latency} benchmarks single-tick CPU inference latency and recurrent state memory of FlowSSM (2.38M backbone params) against the parameter-matched KV-cached Transformer (2.70M params). FlowSSM executes in constant $O(1)$ time ($1{,}102.9\,\mu$s p50, $1{,}406.3\,\mu$s p99) with a fixed 171.0\,KB state regardless of history length $L$, achieving a $4.46\times$ p50 ($7.30\times$ p99) speedup and a $431\times$ smaller state footprint than the Transformer at $L = 8{,}192$ ($4{,}913.3\,\mu$s p50, 73.7\,MB KV-cache). We also verified live $O(1)$ streaming (\texttt{scripts/live\_stream.py}) directly on real-time December 2026 Binance USD-M Futures \texttt{BTCUSDT} trades (928 ticks in 30\,s, $1{,}424\,\mu$s p50 CPU step), confirming stable real-time volatility tracking ($3.2 \to 11.3$ bps during a live \$24 move) with zero retraining since January 2025.
+
+\begin{figure}[t]
 \centering
-\includegraphics[width=0.98\textwidth]{figures/fig_latency_final.pdf}
-\caption{\textbf{Hot-Path Streaming Efficiency.} FlowSSM maintains flat $O(1)$ CPU latency ($1{,}103\,\mu$s p50) and a constant 171\,KB state, achieving $4.46\times$ p50 ($7.30\times$ p99) speedup and $431\times$ smaller state footprint than a matched KV-cached Transformer at $L=8{,}192$.}
+\includegraphics[width=\linewidth]{figures/fig_latency_final.pdf}
+\caption{\textbf{Hot-Path Streaming Efficiency.} FlowSSM maintains flat $O(1)$ CPU latency ($1{,}103\,\mu$s p50) and a constant 171\,KB state, achieving $4.46\times$ p50 ($7.30\times$ p99) speedup and $431\times$ smaller state footprint than a matched KV-cached Transformer at $L = 8{,}192$.}
 \label{fig:latency}
 \end{figure}
 
-\subsection{HFT Passive Market-Making, Latency Decay \& Live Test}
-While aggressive taker-only strategies on trades-only data face tight VIP0 taker fees (our causal 5s-EMA smoother reduces \texttt{BTC} turnover $60\times$ to 210 trades and yields $+64.3$\,bps gross on \texttt{BTC} and $+88.1$\,bps gross on unseen \texttt{SOL} at 5\,ms, with clean latency decay in Figure~\ref{fig:hft}(b)), real HFT desks primarily deploy order-flow models for \textbf{passive quoting and adverse-selection avoidance}. Across all 24 held-out shards (40.97M events, Figure~\ref{fig:hft}(a)), an unfiltered passive maker (100\% fill rate) suffers $+0.509$\,bps/fill 30s adverse selection ($+0.491$\,bps net edge at a 1\,bps half-spread). Pulling quotes using FlowSSM's directional toxicity score cuts adverse selection by \textbf{80\%} ($+0.103$\,bps/fill at 40\% fill rate, raising net edge to $+0.897$\,bps/fill), clearly outperforming EWMA ($+0.392$) and tying LightGBM ($+0.105$). On pure 30s directional toxicity filtering, the matched \texttt{EventTransformer} performs strongest ($-0.151$\,bps/fill at 40\% fill rate), highlighting a clean architectural trade-off: FlowSSM dominates continuous-time volatility, arrival intensity, and $O(1)$ hot-path latency, whereas dense attention extracts slightly sharper short-horizon directional toxicity.
-
-\paragraph{Hot-Path Latency \& Live Binance Futures Streaming.}
-Figure~\ref{fig:latency} confirms FlowSSM's $O(1)$ hot-path advantage: flat $1{,}103\,\mu$s p50 ($1{,}406\,\mu$s p99) and 171\,KB constant state vs.\ $4{,}913\,\mu$s p50 ($10{,}261\,\mu$s p99) and 73.7\,MB KV-cache for the matched Transformer at $L=8{,}192$ (\textbf{4.46$\times$ p50 / 7.30$\times$ p99 speedup, 431$\times$ smaller state}). We further validated end-to-end live streaming (\texttt{live\_stream.py}) on real-time December 2026 Binance USD-M Futures \texttt{BTCUSDT} trades ($928$ live ticks in 30\,s, $1{,}424\,\mu$s p50 CPU step), observing real-time volatility-spike tracking ($3.2 \to 11.3$\,bps) during a live \$24 move with zero retraining since January 2025.
-
 % ============================================================================
-\section{Conclusion}
+\section{Limitations and Conclusion}
 \label{sec:conclusion}
 
-FlowSSM demonstrates that respecting market physics (irregular continuous event time, exact unit-DC-gain ZOH boundedness, multi-horizon latent and summary pretraining, and VICReg decorrelation) produces an $O(1)$-streaming order-flow foundation model that prevents dimensional collapse ($34.4\times$ RankMe gain), transfers zero-shot across unseen assets and 23-month regime shifts, significantly outperforms fixed-clock time-series models, LightGBM, and a matched EventTransformer on 60s volatility (paired Wilcoxon $p = 6.5 \times 10^{-4}$ vs.\ EventTransformer across 24 shards) and outperforms EventTransformer on 5s arrival intensity ($p = 2.4 \times 10^{-7}$), while cutting passive market-making adverse selection by $80\%$. Extending inputs to full L2 order-book depth and cross-asset coupled streams is the natural next step.
+\paragraph{Limitations.}
+Three practical limitations bound the present study. First, we pretrain and evaluate on public aggregated trade feeds without full limit order book (L2/L3) depth or cancellation messages, which limits directional alpha relative to full-book market-making signals. Second, our passive market-making simulator models adverse selection via post-fill markout without queue-position priority or partial-fill dynamics. Third, each symbol is modeled independently rather than as a coupled cross-asset system capable of capturing lead-lag propagation across correlated contracts.
 
-\begin{thebibliography}{9}\footnotesize
-\setlength{\itemsep}{1pt}
-\bibitem{gu2023mamba} A.\ Gu and T.\ Dao, ``Mamba: Linear-Time Sequence Modeling with Selective State Spaces,'' \textit{arXiv:2312.00752}, 2023.
-\bibitem{shchur2020intensity} O.\ Shchur, M.\ Bilo\v{s}, and S.\ G\"unnemann, ``Intensity-Free Learning of Temporal Point Processes,'' \textit{ICLR}, 2020.
-\bibitem{bardes2022vicreg} A.\ Bardes, J.\ Ponce, and Y.\ LeCun, ``VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning,'' \textit{ICLR}, 2022.
+\paragraph{Conclusion.}
+FlowSSM shows that aligning sequence architecture and self-supervised objectives with continuous-time market microstructure yields a practical order-flow foundation model. Exact unit-DC-gain ZOH discretization guarantees bounded streaming states, VICReg prevents JEPA dimensional collapse ($34.4\times$ RankMe gain), and frozen linear probes transfer zero-shot across unseen assets and 23-month regime shifts, significantly outperforming fixed-clock time-series models, LightGBM, and a matched \texttt{EventTransformer} on 60s volatility while running in $O(1)$ per tick with a 171\,KB state.
+
+% ============================================================================
+\begin{thebibliography}{22}
+\small
+\setlength{\itemsep}{2pt}
+\bibitem{ansari2024chronos} A.\ F.\ Ansari et al., ``Chronos: Learning the Language of Time Series,'' \textit{arXiv:2403.07815}, 2024.
 \bibitem{assran2023ijepa} M.\ Assran et al., ``Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture,'' \textit{CVPR}, 2023.
-\bibitem{tradefm2026} J.P.\ Morgan AI Research, ``TradeFM: A Foundation Model for Financial Trade Streams,'' \textit{arXiv:2602.23784}, 2026.
+\bibitem{bardes2022vicreg} A.\ Bardes, J.\ Ponce, and Y.\ LeCun, ``VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning,'' \textit{ICLR}, 2022.
+\bibitem{cont2014ofi} R.\ Cont, A.\ Kukanov, and S.\ Stoikov, ``The Price Impact of Order Book Events,'' \textit{Journal of Financial Econometrics}, 12(1):47-88, 2014.
+\bibitem{corsi2009har} F.\ Corsi, ``A Simple Approximate Long-Memory Model of Realized Volatility,'' \textit{Journal of Financial Econometrics}, 7(2):174-196, 2009.
+\bibitem{dao2024mamba2} T.\ Dao and A.\ Gu, ``Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality,'' \textit{ICML}, 2024.
+\bibitem{das2024timesfm} A.\ Das, W.\ Kong, R.\ Sen, and Y.\ Zhou, ``A Decoder-Only Foundation Model for Time-Series Forecasting,'' \textit{ICML}, 2024.
+\bibitem{garrido2023rankme} Q.\ Garrido, R.\ Balestriero, L.\ Najman, and Y.\ LeCun, ``RankMe: Assessing the Downstream Performance of Pretrained Self-Supervised Representations by Their Rank,'' \textit{ICML}, 2023.
+\bibitem{gu2022s4} A.\ Gu, K.\ Goel, and C.\ R\'{e}, ``Efficiently Modeling Long Sequences with Structured State Spaces,'' \textit{ICLR}, 2022.
+\bibitem{gu2023mamba} A.\ Gu and T.\ Dao, ``Mamba: Linear-Time Sequence Modeling with Selective State Spaces,'' \textit{arXiv:2312.00752}, 2023.
+\bibitem{ke2017lightgbm} G.\ Ke et al., ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree,'' \textit{NeurIPS}, 2017.
+\bibitem{li2024mars} J.\ Li et al., ``MarS: A Financial Market Simulation Engine Powered by Generative Foundation Model,'' \textit{arXiv:2409.07486}, 2024.
+\bibitem{loshchilov2017adamw} I.\ Loshchilov and F.\ Hutter, ``Decoupled Weight Decay Regularization,'' \textit{ICLR}, 2019.
+\bibitem{mei2017neuralhawkes} H.\ Mei and J.\ Eisner, ``The Neural Hawkes Process: A Neurally Self-Modulating Multivariate Point Process,'' \textit{NeurIPS}, 2017.
 \bibitem{prereg2026} Preregistered Evaluation of Time-Series Foundation Models on Intraday Futures, \textit{arXiv:2611.12141}, 2026.
+\bibitem{shchur2020intensity} O.\ Shchur, M.\ Bilo\v{s}, and S.\ G\"{u}nnemann, ``Intensity-Free Learning of Temporal Point Processes,'' \textit{ICLR}, 2020.
+\bibitem{shi2025kronos} Y.\ Shi et al., ``Kronos: A Foundation Model for the Language of Financial Markets,'' \textit{arXiv:2508.02739}, 2025.
+\bibitem{tradefm2026} J.P.\ Morgan AI Research, ``TradeFM: A Foundation Model for Financial Trade Streams,'' \textit{arXiv:2602.23784}, 2026.
+\bibitem{wheeler2024marketgpt} A.\ Wheeler and J.\ D.\ Varner, ``MarketGPT: Developing a Pre-trained Transformer (GPT) for Modeling Financial Time Series,'' \textit{arXiv:2411.16585}, 2024.
+\bibitem{woo2024moirai} G.\ Woo et al., ``Unified Training of Universal Time Series Forecasting Transformers,'' \textit{ICML}, 2024.
+\bibitem{zeng2023dlinear} A.\ Zeng, M.\ Chen, L.\ Zhang, and Q.\ Xu, ``Are Transformers Effective for Time Series Forecasting?'' \textit{AAAI}, 2023.
+\bibitem{zhang2019rmsnorm} B.\ Zhang and R.\ Sennrich, ``Root Mean Square Layer Normalization,'' \textit{NeurIPS}, 2019.
 \end{thebibliography}
+
+% ============================================================================
+\clearpage
+\appendix
+
+\section{Dataset Schema and C++20 Binary Sharder}
+\label{app:data}
+
+Our zero-dependency C++20 pipeline (\texttt{cpp/src/build\_shards.cpp}) streams raw Binance USD-M Futures \texttt{aggTrades} CSV dumps and writes three aligned memory-mapped binary arrays per daily shard while strictly enforcing non-decreasing microsecond timestamps:
+\begin{itemize}
+\item \texttt{TradeEventRecord} (40 bytes): microsecond timestamp, $\Delta t$ (seconds), $\log(1 + \Delta t/\tau_0)$, aggressor side $s_i \in \{-1, +1\}$, $\log(1 + q_i)$, strictly trailing EWMA $z$-scored log size, clipped tick move $\Delta p_i$, trade-to-trade log return in bps, and trade price.
+\item \texttt{CausalFeatureRow} (80 bytes): 20 continuous-time exponentially decayed features over $\{1, 5, 30, 300\}$\,s horizons for order-flow imbalance (OFI), trade arrival rate, realized volatility, log volume, and decayed return, updated causally with decay factor $\exp(-\Delta t_i / \tau)$.
+\item \texttt{TargetRow} (32 bytes): future 5s/30s log returns, 10s/60s realized volatility, 5s log trade count, 5s OFI, 30s $3\sigma$ jump indicator, and right-censoring validity mask. All future targets are computed via $O(N)$ prefix sums and two-pointer timestamp windows strictly over $(t_i, t_i + H]$.
+\end{itemize}
+
+Pretraining uses 40 daily shards across 8 liquid USD-M perpetual futures (\texttt{BTCUSDT}, \texttt{ETHUSDT}, \texttt{BNBUSDT}, \texttt{XRPUSDT}, \texttt{DOGEUSDT}, \texttt{ADAUSDT}, \texttt{LINKUSDT}, \texttt{AVAXUSDT}) from January 6 to 10, 2025. Zero-shot and out-of-time evaluation spans 24 full-day shards (40,971,019 events total) across \texttt{BTCUSDT} (26,438,484 events), unseen \texttt{SUIUSDT} (6,161,782 events), and unseen \texttt{SOLUSDT} (8,370,753 events) over January 16 to 20, 2025 and December 1 to 3, 2026.
+
+\section{Hardware, Software, and Baseline Configurations}
+\label{app:impl}
+
+\paragraph{Environment.}
+All pretraining and multi-day evaluation runs execute on an NVIDIA A40 (48\,GB, VRAM capped $\le 14$\,GB; peak allocation 4.58\,GB for FlowSSM and 0.62\,GB for EventTransformer) with Ubuntu Linux, Python 3.11, and PyTorch 2.11 (CUDA 12.8, BF16 AMP with \texttt{float32} associative scan). CPU hot-path latency benchmarks and live Binance WebSocket streaming tests execute on an Apple Silicon Mac (single-thread CPU PyTorch, Python 3.11).
+
+\paragraph{Probes and Baselines.}
+Frozen embeddings are standardized on the purged training split (first 70\% of each shard, followed by a 2,048-event embargo before 15\% validation and 15\% test). Ridge regression uses $\alpha = 500$ for $\log(1 + \text{RV}_{60\text{s}})$ (inverted via $\exp(\hat{y}) - 1$) and 5s log trade count, and $\alpha = 2000$ for 30s log returns. LightGBM uses 200 trees, max depth 6, learning rate $0.05$, and \texttt{n\_jobs=1} over all 20 C++ causal features. Fixed-clock baselines resample trades strictly causally onto 1-second bars: Corsi's HAR fits Ridge over trailing $\{1, 5, 30, 300\}$\,s bar statistics, while DLinear and a 2-layer GRU (hidden width 64) operate on 60-second lookback windows of 1-second bars.
+
+\section{Full 24-Shard Per-Day Results and Paired Tests}
+\label{app:perday}
+
+Table~\ref{tab:paired} summarizes paired statistical tests comparing FlowSSM against each baseline across all $n = 24$ independent daily shards in \texttt{results/multiday\_8d\_results.json}. Table~\ref{tab:full24} reports the complete per-day breakdown across all 24 held-out shards.
+
+\begin{table}[t]
+\centering
+\caption{Paired significance tests across all $n = 24$ independent held-out daily shards (FlowSSM minus baseline).}
+\label{tab:paired}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Task / Metric & Baseline Compared & Mean Gain ($\Delta$) & Shards Won & Paired $t$-test $p$ & Wilcoxon $p$ \\
+\midrule
+Vol-60s IC & EventTransformer (3.24M, 15k) & $+0.040$ & 18 / 24 & $6.7 \times 10^{-4}$ & $6.5 \times 10^{-4}$ \\
+Vol-60s $R^2$ & EventTransformer (3.24M, 15k) & $+0.114$ & 19 / 24 & $2.1 \times 10^{-4}$ & $1.5 \times 10^{-4}$ \\
+Vol-60s IC & LightGBM (20 causal feats) & $+0.152$ & 21 / 24 & $1.4 \times 10^{-5}$ & $1.7 \times 10^{-6}$ \\
+Vol-60s IC & Fixed-Clock HAR (1s bars) & $+0.107$ & 19 / 24 & $8.2 \times 10^{-5}$ & $5.3 \times 10^{-5}$ \\
+Count-5s IC & EventTransformer (3.24M, 15k) & $+0.027$ & 23 / 24 & $3.1 \times 10^{-7}$ & $2.4 \times 10^{-7}$ \\
+Count-5s IC & Fixed-Clock HAR (1s bars) & $+0.088$ & 22 / 24 & $4.9 \times 10^{-7}$ & $6.0 \times 10^{-7}$ \\
+Count-5s IC & LightGBM (20 causal feats) & $+0.002$ & 13 / 24 & $0.64$ & $0.68$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Full per-day results across all 24 held-out shards (40,971,019 events). \textbf{Bold} indicates best Vol-60s IC and Count-5s IC per shard.}
+\label{tab:full24}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+ &  &  & \multicolumn{5}{c}{60s Realized Volatility} & \multicolumn{4}{c}{5s Trade Count (Arrival Intensity)} \\
+\cmidrule(lr){4-8} \cmidrule(lr){9-12}
+Symbol & Date & Events & FlowSSM IC & FlowSSM $R^2$ & Tfm IC & LGB IC & HAR IC & FlowSSM IC & Tfm IC & LGB IC & LGB+SSM IC \\
+\midrule
+\texttt{BTCUSDT} & 2025-01-16 & 1,645,953 & 0.469 & $+0.09$ & \best{0.474} & 0.282 & 0.296 & 0.672 & 0.643 & 0.657 & \best{0.677} \\
+ & 2025-01-17 & 1,839,174 & \best{0.407} & $-0.10$ & 0.360 & 0.181 & 0.269 & 0.686 & 0.648 & 0.671 & \best{0.696} \\
+ & 2025-01-18 & 1,333,040 & \best{0.504} & $+0.23$ & 0.490 & 0.311 & 0.178 & \best{0.662} & 0.639 & 0.639 & 0.659 \\
+ & 2025-01-19 & 2,291,400 & 0.418 & $-0.06$ & 0.342 & $-0.083$ & \best{0.434} & \best{0.598} & 0.515 & 0.551 & 0.594 \\
+ & 2025-01-20 & 5,435,481 & 0.711 & $+0.20$ & 0.619 & 0.670 & \best{0.724} & 0.808 & 0.757 & 0.817 & \best{0.825} \\
+ & 2026-12-01 & 2,158,658 & 0.557 & $+0.13$ & \best{0.599} & 0.226 & 0.250 & \best{0.721} & 0.686 & 0.696 & 0.710 \\
+ & 2026-12-02 & 1,597,769 & 0.457 & $+0.13$ & \best{0.477} & 0.369 & 0.313 & 0.762 & 0.728 & 0.760 & \best{0.774} \\
+ & 2026-12-03 & 10,137,009 & \best{0.570} & $+0.22$ & 0.492 & 0.536 & 0.539 & 0.852 & 0.769 & 0.873 & \best{0.876} \\
+\midrule
+\texttt{SUIUSDT} & 2025-01-16 & 873,703 & \best{0.446} & $+0.19$ & 0.383 & 0.272 & 0.305 & 0.677 & 0.657 & 0.665 & \best{0.682} \\
+(Unseen) & 2025-01-17 & 803,731 & \best{0.402} & $+0.09$ & 0.351 & 0.264 & 0.269 & 0.688 & 0.657 & 0.679 & \best{0.691} \\
+ & 2025-01-18 & 990,348 & 0.595 & $+0.34$ & 0.543 & 0.520 & \best{0.603} & 0.732 & 0.716 & 0.720 & \best{0.735} \\
+ & 2025-01-19 & 1,366,329 & 0.550 & $-0.08$ & \best{0.579} & $-0.222$ & 0.327 & \best{0.775} & 0.754 & 0.728 & 0.742 \\
+ & 2025-01-20 & 1,662,197 & \best{0.648} & $+0.40$ & 0.576 & 0.587 & 0.642 & 0.790 & 0.763 & 0.787 & \best{0.795} \\
+ & 2026-12-01 & 105,125 & 0.744 & $+0.54$ & 0.696 & \best{0.762} & 0.667 & 0.727 & 0.719 & \best{0.754} & 0.753 \\
+ & 2026-12-02 & 81,891 & \best{0.600} & $+0.26$ & 0.575 & 0.494 & 0.502 & 0.835 & 0.833 & 0.840 & \best{0.844} \\
+ & 2026-12-03 & 278,458 & \best{0.819} & $+0.67$ & 0.803 & 0.765 & 0.787 & 0.895 & 0.895 & 0.895 & \best{0.898} \\
+\midrule
+\texttt{SOLUSDT} & 2025-01-16 & 505,443 & 0.363 & $+0.11$ & 0.354 & \best{0.379} & 0.211 & 0.608 & 0.605 & 0.636 & \best{0.643} \\
+(Unseen) & 2025-01-17 & 406,096 & \best{0.585} & $+0.26$ & 0.415 & 0.381 & 0.287 & \best{0.803} & 0.767 & 0.794 & \best{0.803} \\
+ & 2025-01-18 & 1,693,196 & 0.416 & $+0.08$ & 0.368 & \best{0.437} & 0.349 & 0.754 & 0.717 & 0.783 & \best{0.788} \\
+ & 2025-01-19 & 2,712,152 & \best{0.538} & $+0.03$ & 0.432 & 0.301 & \best{0.538} & 0.694 & 0.667 & 0.720 & \best{0.734} \\
+ & 2025-01-20 & 1,992,349 & 0.681 & $+0.44$ & 0.593 & 0.648 & \best{0.684} & 0.817 & 0.788 & 0.817 & \best{0.821} \\
+ & 2026-12-01 & 242,533 & 0.641 & $+0.39$ & \best{0.647} & 0.459 & 0.487 & 0.846 & 0.842 & 0.860 & \best{0.863} \\
+ & 2026-12-02 & 206,499 & 0.655 & $+0.35$ & \best{0.663} & 0.620 & 0.558 & \best{0.864} & 0.861 & 0.855 & \best{0.864} \\
+ & 2026-12-03 & 612,485 & \best{0.668} & $+0.43$ & 0.663 & 0.646 & 0.663 & 0.882 & 0.881 & 0.889 & \best{0.891} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Qualitative Volatility Forecast Showcase}
+\label{app:showcase}
+
+Figure~\ref{fig:showcase} shows a 1-minute aggregated time-series overlay of actual vs.\ predicted 60s realized volatility over the held-out session of zero-shot unseen \texttt{SUIUSDT} (2025-01-16), together with a zoomed focus window around the largest volatility burst. FlowSSM tracks both calm baseline regimes and rapid burst-onset/decay transitions without the upper-tail overshoot exhibited by LightGBM.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_vol_showcase.pdf}
+\caption{\textbf{Qualitative Volatility Forecast Showcase (Zero-Shot Unseen \texttt{SUIUSDT}).} (a) Full held-out 1-minute volatility trace comparing actual 60s RV against FlowSSM, LightGBM, and fixed-clock HAR. (b) Zoomed focus window around the peak volatility spike.}
+\label{fig:showcase}
+\end{figure}
 
 \end{document}
