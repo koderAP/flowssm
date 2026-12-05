@@ -1,6 +1,6 @@
 \documentclass[11pt,a4paper]{article}
 
-\usepackage[margin=1.0in]{geometry}
+\usepackage[margin=0.82in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -10,25 +10,37 @@
 \usepackage{titlesec}
 \usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
 
-\linespread{1.08}
-\captionsetup{font=small,labelfont=bf,skip=6pt}
-\titlespacing*{\section}{0pt}{14pt plus 3pt minus 2pt}{6pt plus 2pt}
-\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 1pt}{4pt plus 1pt}
-\setlength{\textfloatsep}{14pt plus 3pt minus 2pt}
-\setlength{\intextsep}{12pt plus 2pt minus 2pt}
-\setlength{\parskip}{3pt}
+\linespread{1.02}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titlespacing*{\section}{0pt}{9pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 1pt minus 1pt}{2pt plus 1pt}
+\titlespacing*{\paragraph}{0pt}{4pt plus 1pt}{6pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 1pt}
+\setlength{\intextsep}{6pt plus 2pt minus 1pt}
+\setlength{\floatsep}{6pt plus 2pt minus 1pt}
+\setlength{\parskip}{1pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt minus 1pt}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.88}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.80}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{5}
 
 \newtheorem{proposition}{Proposition}
 
-\title{\textbf{FlowSSM: Continuous-Time Selective State-Space Foundation Models\\for High-Frequency Order Flow}}
+\title{\vspace{-1.4em}\textbf{FlowSSM: Continuous-Time Selective State-Space Foundation Models\\for High-Frequency Order Flow}\vspace{-0.4em}}
 
 \author{
-  Anubhav \\[2pt]
+  Anubhav \\
   \small Department of Computer Science and Engineering, IIT Delhi \\
   \small \texttt{\url{https://github.com/koderAP/flowssm}}
 }
 
-\date{December 2026}
+\date{\small December 2026\vspace{-0.8em}}
 
 \begin{document}
 \maketitle
