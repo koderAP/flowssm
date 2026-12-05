@@ -6,7 +6,7 @@ Figures saved to paper/figures/ (both vector PDF and 240-DPI PNG):
   2. fig_scaling_and_volcal: Pretraining scaling law (0->14k) + Decile reliability calibration
   3. fig_repr_final: RankMe effective rank (1.4 -> 48.2), per-dim std, streaming norm stability
   4. fig_passive_mm_and_latency_decay: 24-shard Passive MM adverse-selection frontier + latency decay
-  5. fig_latency_final: Hot-path O(1) FlowSSM vs KV-cached Transformer latency & state footprint
+  5. fig_latency_final: Hot-path O(1) TickSSM vs KV-cached Transformer latency & state footprint
 """
 
 from __future__ import annotations
@@ -25,12 +25,12 @@ FIG_DIR = ROOT / "paper" / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # Colorblind-safe Okabe-Ito publication palette
-C_SSM = "#0072B2"   # FlowSSM (deep royal blue)
+C_SSM = "#0072B2"   # TickSSM (deep royal blue)
 C_TFM = "#D55E00"   # EventTransformer (vermilion)
 C_LGB = "#009E73"   # LightGBM (emerald teal)
 C_HAR = "#CC79A7"   # Fixed-clock HAR (muted purple)
 C_EWMA = "#7F7F7F"  # EWMA (neutral gray)
-C_STK = "#E69F00"   # Stacked LGB+FlowSSM (amber)
+C_STK = "#E69F00"   # Stacked LGB+TickSSM (amber)
 
 plt.rcParams.update(
     {
@@ -77,7 +77,7 @@ def plot_fig1_multiday_8d() -> None:
         ("har_1s", "HAR (1s bars)", C_HAR),
         ("lightgbm", "LightGBM", C_LGB),
         ("transformer", "EventTransformer", C_TFM),
-        ("flowssm", "FlowSSM (Ours)", C_SSM),
+        ("flowssm", "TickSSM (Ours)", C_SSM),
     ]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.75), gridspec_kw={"width_ratios": [1.35, 1.0]})
@@ -113,7 +113,7 @@ def plot_fig1_multiday_8d() -> None:
     regimes = ["Jan 2025\n(6-10d OOT)", "Dec 2026\n(23-Mo OOT)"]
     xr = np.arange(2)
     for mkey, label, col, marker in [
-        ("flowssm", "FlowSSM", C_SSM, "o"),
+        ("flowssm", "TickSSM", C_SSM, "o"),
         ("transformer", "EventTransformer", C_TFM, "s"),
         ("har_1s", "HAR (1s bars)", C_HAR, "^"),
         ("lightgbm", "LightGBM", C_LGB, "D"),
@@ -145,8 +145,8 @@ def plot_fig2_scaling_and_volcal() -> None:
     sui_ic = [r["vol_60s"]["ic"] for r in sc["sui_unseen"]]
     btc_ic = [r["vol_60s"]["ic"] for r in sc["btc_oot"]]
 
-    ax1.plot(steps, btc_ic, "o-", color=C_SSM, lw=2.0, ms=4.5, label="FlowSSM : BTC (OOT)")
-    ax1.plot(steps, sui_ic, "s-", color="#56B4E9", lw=2.0, ms=4.5, label="FlowSSM : SUI (Unseen)")
+    ax1.plot(steps, btc_ic, "o-", color=C_SSM, lw=2.0, ms=4.5, label="TickSSM : BTC (OOT)")
+    ax1.plot(steps, sui_ic, "s-", color="#56B4E9", lw=2.0, ms=4.5, label="TickSSM : SUI (Unseen)")
     ax1.axhline(ts_sui["tasks"]["vol_60s"]["har"]["ic"], color=C_HAR, ls="--", lw=1.2, label="Fixed-Clock HAR (SUI)")
     ax1.axhline(0.2815, color=C_LGB, ls=":", lw=1.5, label="LightGBM 20 feats (BTC)")
     ax1.set_xlabel("Self-Supervised Pretraining Steps ($\\times 10^3$)")
@@ -158,7 +158,7 @@ def plot_fig2_scaling_and_volcal() -> None:
     # Right: Decile Calibration Reliability on unseen SUIUSDT
     dec = vc["sui"]["deciles"]
     for key, label, col, fmt in [
-        ("flowssm", "FlowSSM (Ours)", C_SSM, "o-"),
+        ("flowssm", "TickSSM (Ours)", C_SSM, "o-"),
         ("lightgbm", "LightGBM", C_LGB, "s--"),
         ("har_1s", "HAR (1s bars)", C_HAR, "^-."),
         ("ewma", "EWMA", C_EWMA, "d:"),
@@ -190,7 +190,7 @@ def plot_fig4_passive_mm_and_decay() -> None:
     # Left: 24-Shard Passive MM Adverse-Selection vs Fill-Rate Frontier
     frs = [100, 80, 60, 40]
     for gkey, label, col, fmt in [
-        ("flowssm", "FlowSSM Guard", C_SSM, "o-"),
+        ("flowssm", "TickSSM Guard", C_SSM, "o-"),
         ("transformer", "EventTransformer Guard", C_TFM, "s--"),
         ("lightgbm", "LightGBM Guard", C_LGB, "^-."),
         ("ewma_vol", "EWMA Vol Guard", C_EWMA, "d:"),
@@ -236,8 +236,8 @@ def plot_fig5_latency_clean() -> None:
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.6))
 
-    ax1.plot(lens, ssm_p50, "o-", color=C_SSM, lw=2.0, ms=4.5, label="FlowSSM p50 ($O(1)$)")
-    ax1.plot(lens, ssm_p99, "o--", color=C_SSM, lw=1.1, ms=3.0, alpha=0.6, label="FlowSSM p99")
+    ax1.plot(lens, ssm_p50, "o-", color=C_SSM, lw=2.0, ms=4.5, label="TickSSM p50 ($O(1)$)")
+    ax1.plot(lens, ssm_p99, "o--", color=C_SSM, lw=1.1, ms=3.0, alpha=0.6, label="TickSSM p99")
     ax1.plot(lens, tfm_p50, "s-", color=C_TFM, lw=2.0, ms=4.5, label="Transformer p50")
     ax1.plot(lens, tfm_p99, "s--", color=C_TFM, lw=1.1, ms=3.0, alpha=0.6, label="Transformer p99")
     ax1.set_xscale("log", base=2)
@@ -249,7 +249,7 @@ def plot_fig5_latency_clean() -> None:
                  arrowprops=dict(arrowstyle="->", color="#333333", lw=0.9), fontsize=7.2, fontweight="bold")
     ax1.legend(loc="upper left", fontsize=6.6)
 
-    ax2.plot(lens, ssm_mem, "o-", color=C_SSM, lw=2.0, ms=4.5, label="FlowSSM State (171 KB)")
+    ax2.plot(lens, ssm_mem, "o-", color=C_SSM, lw=2.0, ms=4.5, label="TickSSM State (171 KB)")
     ax2.plot(lens, tfm_mem, "s-", color=C_TFM, lw=2.0, ms=4.5, label="Transformer KV-Cache")
     ax2.set_xscale("log", base=2)
     ax2.set_yscale("log")
@@ -273,7 +273,7 @@ def plot_fig6_vol_showcase() -> None:
 
     # Left: full held-out window on zero-shot unseen SUIUSDT
     ax1.plot(mins, ts["actual"], color="#222222", lw=1.1, alpha=0.85, label="Actual 60s RV")
-    ax1.plot(mins, ts["flowssm"], color=C_SSM, lw=1.35, label="FlowSSM (Ours)")
+    ax1.plot(mins, ts["flowssm"], color=C_SSM, lw=1.35, label="TickSSM (Ours)")
     ax1.plot(mins, ts["lightgbm"], color=C_LGB, lw=0.95, alpha=0.7, ls="--", label="LightGBM")
     ax1.plot(mins, ts["har_1s"], color=C_HAR, lw=0.95, alpha=0.75, ls=":", label="HAR (1s bars)")
     ymax = min(55.0, float(np.percentile(ts["actual"], 99)) * 1.35)
@@ -290,7 +290,7 @@ def plot_fig6_vol_showcase() -> None:
     ax1.axvspan(mins[lo], mins[hi - 1], color="#FFF3CD", alpha=0.55, zorder=0)
 
     ax2.plot(mins[lo:hi], ts["actual"][lo:hi], color="#222222", lw=1.25, alpha=0.9, label="Actual 60s RV")
-    ax2.plot(mins[lo:hi], ts["flowssm"][lo:hi], color=C_SSM, lw=1.6, label="FlowSSM (Ours)")
+    ax2.plot(mins[lo:hi], ts["flowssm"][lo:hi], color=C_SSM, lw=1.6, label="TickSSM (Ours)")
     ax2.plot(mins[lo:hi], ts["lightgbm"][lo:hi], color=C_LGB, lw=1.05, ls="--", alpha=0.75, label="LightGBM")
     ax2.plot(mins[lo:hi], ts["har_1s"][lo:hi], color=C_HAR, lw=1.05, ls=":", alpha=0.8, label="HAR (1s bars)")
     ax2.set_ylim(0, ymax)
@@ -320,7 +320,7 @@ def plot_fig7_cross_market_and_tsfm() -> None:
         ("har_1s", "HAR (1s)", C_HAR),
         ("lightgbm", "LightGBM", C_LGB),
         ("transformer", "EventTransformer", C_TFM),
-        ("flowssm", "FlowSSM (Ours)", C_SSM),
+        ("flowssm", "TickSSM (Ours)", C_SSM),
     ]):
         vals = []
         for mk, _ in markets:
@@ -343,7 +343,7 @@ def plot_fig7_cross_market_and_tsfm() -> None:
     models_b = [
         ("kronos_small", "Kronos\n(24.7M)", "#E69F00"),
         ("chronos_bolt_small", "Chronos-Bolt\n(48M)", "#7F7F7F"),
-        ("flowssm", "FlowSSM\n(2.73M)", C_SSM),
+        ("flowssm", "TickSSM\n(2.73M)", C_SSM),
         ("event_transformer", "EventTfm\n(3.24M)", C_TFM),
     ]
     xb = np.arange(len(models_b))

@@ -1,4 +1,4 @@
-"""Generate a publication-grade Kronos-style vector architecture diagram for FlowSSM.
+"""Generate a publication-grade Kronos-style vector architecture diagram for TickSSM.
 
 Left panel:  Continuous-Time Unit-DC-Gain ZOH Selective SSM Block (with irregular trade arrivals).
 Right panel: Self-Supervised Multi-Horizon Pretraining (MTPP + Market-JEPA + Summary + VICReg).
@@ -203,14 +203,14 @@ def build_architecture_figure() -> None:
     ax.text(8.58, 0.37, r"$\bullet\;\bullet\;\bullet$", ha="center", va="center", fontsize=11, color="#333333")
     ax.text(8.58, 1.08, r"$\bullet\;\bullet\;\bullet$", ha="center", va="center", fontsize=11, color="#333333")
 
-    # Wide FlowSSM Backbone bar (exact Kronos wide Causal Transformer Block style!)
+    # Wide TickSSM Backbone bar (exact Kronos wide Causal Transformer Block style!)
     box(
         ax,
         4.70,
         1.56,
         8.25,
         0.54,
-        r"FlowSSM Backbone  (Continuous-Time ZOH Selective SSM  $\times\,6$)",
+        r"TickSSM Backbone  (Continuous-Time ZOH Selective SSM  $\times\,6$)",
         fc="#FFFDF9",
         ec="#8C4A1E",
         lw=1.8,

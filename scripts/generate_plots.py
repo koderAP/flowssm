@@ -1,9 +1,9 @@
-"""Generate publication-grade figures for the FlowSSM arXiv paper & diagnostics.
+"""Generate publication-grade figures for the TickSSM arXiv paper & diagnostics.
 
 Produces 4 dual/triple-panel figures (both PDF and PNG) in paper/figures/:
-  1. fig1_latency_scaling: Streaming p50/p99 latency & state memory (FlowSSM vs Transformer)
+  1. fig1_latency_scaling: Streaming p50/p99 latency & state memory (TickSSM vs Transformer)
   2. fig2_hft_decay_markout: HFT execution latency decay + multi-horizon alpha markout curves
-  3. fig3_training_ablation: FlowSSM v3 training/emb_std trajectory + IC ablation bar chart
+  3. fig3_training_ablation: TickSSM v3 training/emb_std trajectory + IC ablation bar chart
   4. fig4_representation_diagnostics: Per-dim std distribution, singular-value effective rank
      (RankMe), and 25k-tick continuous streaming state-norm stability (v2 Euler vs v3 ZOH+VICReg)
 """
@@ -66,8 +66,8 @@ def plot_fig1_latency() -> None:
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
 
-    ax1.plot(lens, ssm_p50, "o-", color="#1f77b4", lw=2.2, label="FlowSSM p50 (O(1))")
-    ax1.plot(lens, ssm_p99, "o--", color="#1f77b4", lw=1.4, alpha=0.7, label="FlowSSM p99")
+    ax1.plot(lens, ssm_p50, "o-", color="#1f77b4", lw=2.2, label="TickSSM p50 (O(1))")
+    ax1.plot(lens, ssm_p99, "o--", color="#1f77b4", lw=1.4, alpha=0.7, label="TickSSM p99")
     ax1.plot(lens, tfm_p50, "s-", color="#d62728", lw=2.2, label="Transformer p50 (KV-cache)")
     ax1.plot(lens, tfm_p99, "s--", color="#d62728", lw=1.4, alpha=0.7, label="Transformer p99")
     ax1.set_xscale("log", base=2)
@@ -85,7 +85,7 @@ def plot_fig1_latency() -> None:
     )
     ax1.legend(loc="upper left")
 
-    ax2.plot(lens, ssm_mem, "o-", color="#1f77b4", lw=2.2, label="FlowSSM State (171 KB flat)")
+    ax2.plot(lens, ssm_mem, "o-", color="#1f77b4", lw=2.2, label="TickSSM State (171 KB flat)")
     ax2.plot(lens, tfm_mem, "s-", color="#d62728", lw=2.2, label="Transformer KV-Cache (O(L))")
     ax2.set_xscale("log", base=2)
     ax2.set_yscale("log")
@@ -111,7 +111,7 @@ def plot_fig2_hft_decay_markout() -> None:
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.0))
 
-    # Left: Execution latency decay (full-day EMA5s smoothed FlowSSM)
+    # Left: Execution latency decay (full-day EMA5s smoothed TickSSM)
     lats = [r["latency_ms"] for r in btc["latency_decay"]]
     btc_gross = [r["gross_pnl_bps"] for r in btc["latency_decay"]]
     sol_gross = [r["gross_pnl_bps"] for r in sol["latency_decay"]]
@@ -121,7 +121,7 @@ def plot_fig2_hft_decay_markout() -> None:
     ax1.set_xscale("symlog", linthresh=5.0)
     ax1.set_xlabel("Execution Latency $\\delta$ (ms)")
     ax1.set_ylabel("Gross PnL (bps)")
-    ax1.set_title("Full-Day HFT Latency Decay (FlowSSM v3 EMA5s)")
+    ax1.set_title("Full-Day HFT Latency Decay (TickSSM v3 EMA5s)")
     ax1.legend()
 
     # Right: Full-day alpha markout curve on unseen SOLUSDT
@@ -130,8 +130,8 @@ def plot_fig2_hft_decay_markout() -> None:
     styles = {
         "OFI-5s": ("^--", "#7f7f7f"),
         "LightGBM": ("s-", "#2ca02c"),
-        "FlowSSM+Ridge": ("o-", "#1f77b4"),
-        "LGB+FlowSSM": ("D-", "#9467bd"),
+        "TickSSM+Ridge": ("o-", "#1f77b4"),
+        "LGB+TickSSM": ("D-", "#9467bd"),
     }
     for name, (fmt, col) in styles.items():
         vals = [sol["markouts"][name][h]["top_decile_markout_bps"] for h in horizons]
@@ -173,7 +173,7 @@ def plot_fig3_training_ablation() -> None:
     ax1.set_xlabel("Optimizer Step (A40 BF16)")
     ax1.set_ylabel("Total Loss (MTPP + JEPA + Sum + VICReg)")
     ax1.set_ylim(2.5, 16.0)
-    ax1.set_title("FlowSSM v3 Training Curve & Embedding Std")
+    ax1.set_title("TickSSM v3 Training Curve & Embedding Std")
 
     ax1b = ax1.twinx()
     ax1b.spines["top"].set_visible(False)
@@ -186,7 +186,7 @@ def plot_fig3_training_ablation() -> None:
     lines2, labels2 = ax1b.get_legend_handles_labels()
     ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=7.5)
 
-    # Right: Full-day 3.02M-event IC comparison (Trivial vs LightGBM vs FlowSSM v3 8h vs Stacked)
+    # Right: Full-day 3.02M-event IC comparison (Trivial vs LightGBM vs TickSSM v3 8h vs Stacked)
     tasks = ["BTC\nVol-60s", "BTC\nCnt-5s", "SUI (Unseen)\nVol-60s", "SUI (Unseen)\nCnt-5s", "SOL (Unseen)\nVol-60s", "SOL (Unseen)\nCnt-5s"]
     ic_trivial = [0.2571, 0.5869, 0.2662, 0.6053, 0.1595, 0.5560]
     ic_lgb = [0.2815, 0.6566, 0.2716, 0.6649, 0.3794, 0.6358]
@@ -197,8 +197,8 @@ def plot_fig3_training_ablation() -> None:
     w = 0.20
     ax2.bar(x - 1.5 * w, ic_trivial, w, label="Trivial EWMA", color="#999999")
     ax2.bar(x - 0.5 * w, ic_lgb, w, label="LightGBM (20 causal)", color="#2ca02c")
-    ax2.bar(x + 0.5 * w, ic_v3, w, label="FlowSSM v3 8h + Ridge", color="#1f77b4")
-    ax2.bar(x + 1.5 * w, ic_stk, w, label="LGB (Causal+FlowSSM)", color="#9467bd")
+    ax2.bar(x + 0.5 * w, ic_v3, w, label="TickSSM v3 8h + Ridge", color="#1f77b4")
+    ax2.bar(x + 1.5 * w, ic_stk, w, label="LGB (Causal+TickSSM)", color="#9467bd")
     ax2.set_xticks(x)
     ax2.set_xticklabels(tasks, fontsize=8)
     ax2.set_ylabel("Full-Day Out-of-Sample Pearson IC")
@@ -307,7 +307,7 @@ def plot_fig4_representation_diagnostics() -> None:
     # Panel A: Sorted Per-Dimension Std Deviation across all 192 embedding dimensions
     dims = np.arange(1, len(std_v3) + 1)
     ax1.plot(dims, std_v2, color="#D55E00", lw=2.0, label=f"Ablated Euler (mean={std_v2.mean():.2f})")
-    ax1.plot(dims, std_v3, color="#0072B2", lw=2.0, label=f"FlowSSM ZOH+VICReg (mean={std_v3.mean():.2f})")
+    ax1.plot(dims, std_v3, color="#0072B2", lw=2.0, label=f"TickSSM ZOH+VICReg (mean={std_v3.mean():.2f})")
     ax1.set_xlabel("Embedding Dimension (sorted by $\\sigma_d$)")
     ax1.set_ylabel("Per-Dimension Std Dev ($\\sigma_d$)")
     ax1.set_title("(a) Embedding Std Deviation Spectrum")
@@ -315,7 +315,7 @@ def plot_fig4_representation_diagnostics() -> None:
 
     # Panel B: Normalized Singular Value Spectrum (RankMe Effective Rank)
     ax2.plot(dims, sv_v2, color="#D55E00", lw=2.0, label=f"Ablated Euler (EffRank = {erank_v2:.1f}/192)")
-    ax2.plot(dims, sv_v3, color="#0072B2", lw=2.0, label=f"FlowSSM (EffRank = {erank_v3:.1f}/192)")
+    ax2.plot(dims, sv_v3, color="#0072B2", lw=2.0, label=f"TickSSM (EffRank = {erank_v3:.1f}/192)")
     ax2.set_yscale("log")
     ax2.set_xlabel("Singular Value Index $k$")
     ax2.set_ylabel("Normalized Singular Value $\\sigma_k / \\sigma_1$")
@@ -325,7 +325,7 @@ def plot_fig4_representation_diagnostics() -> None:
     # Panel C: Continuous Streaming Activation Norm over 25k ticks (Proposition 1)
     t_idx = np.arange(0, n_events, 50)
     ax3.plot(t_idx / 1000.0, norm_v2[::50], color="#D55E00", lw=1.4, alpha=0.85, label="Ablated Naive Euler")
-    ax3.plot(t_idx / 1000.0, norm_v3[::50], color="#0072B2", lw=1.6, label="FlowSSM Unit-DC-Gain ZOH")
+    ax3.plot(t_idx / 1000.0, norm_v3[::50], color="#0072B2", lw=1.6, label="TickSSM Unit-DC-Gain ZOH")
     ax3.set_xlabel("Continuous Streaming Ticks ($\\times 10^3$)")
     ax3.set_ylabel("Layer-1 Hidden State $\\|h_t\\|_2$")
     ax3.set_title("(c) Streaming State Stability (Prop. 1)")
