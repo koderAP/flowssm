@@ -1,0 +1,31 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# C++ build artifacts
+cpp/build/
+
+# Large data & model checkpoints (reproducible via scripts)
+data/
+checkpoints*/
+*.pt
+*.bin
+*.csv
+*.zip
+
+# LaTeX build intermediates (keep paper/*.tex, paper/*.pdf, paper/figures/*)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+
+# Logs & OS
+*.log
+.DS_Store

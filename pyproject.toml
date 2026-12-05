@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowssm"
+version = "0.1.0"
+description = "Continuous-Time Selective SSM + Marked Temporal Point Process Foundation Model for Order Flow"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "torch>=2.3",
+    "scikit-learn>=1.4",
+    "lightgbm>=4.3",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

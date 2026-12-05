@@ -1,0 +1,107 @@
+=== OOT BTCUSDT_2025-01-16 BASELINES ===
+Shard: data/shards_oot/BTCUSDT_2025-01-16 (n=1,645,953) | train=115217, val=24485, test=24409 (subsample=10)
+
+[Task 1] Future Realized Volatility (60s, bps)
+  Trivial (EWMA vol_300s)    | R2: -0.43724 | IC: +0.25710 | RMSE: 4.5450
+  LightGBM (20 causal feats) | R2: -2.20230 | IC: +0.28150 | RMSE: 6.7842
+
+[Task 2] Future Log Return (30s, bps)
+  Trivial (Zero-return)      | R2: -0.00137 | IC: +0.00000 | RMSE: 4.7408
+  LightGBM (20 causal feats) | R2: -0.04734 | IC: +0.07165 | RMSE: 4.8484
+
+[Task 3] Future Trade Count (5s, log1p)
+  Trivial (EWMA rate_5s)     | R2: +0.30461 | IC: +0.58694 | RMSE: 0.7923
+  LightGBM (20 causal feats) | R2: +0.43014 | IC: +0.65658 | RMSE: 0.7172
+
+[Task 4] Tail Jump Risk (|ret_30s| > 3*vol_300s)
+  Test positive rate: 0.3974%
+  Trivial (EWMA vol_300s)    | ROC-AUC: 0.12052
+  LightGBM (20 causal feats) | ROC-AUC: 0.82417
+=== OOT BTCUSDT_2025-01-16 FLOWSSM v3 A40 8H ===
+[Pretrained FlowSSM] Stateful frozen extraction on data/shards_oot/BTCUSDT_2025-01-16 (n=1,645,953) using cuda...
+
+[Task 1] Future Realized Volatility (60s, bps)
+  Pretrained FlowSSM + Ridge | R2: +0.08888 | IC: +0.46895 | RMSE: 3.6187
+  LGB (Causal + FlowSSM)     | R2: -2.15056 | IC: +0.30899 | RMSE: 6.7291
+
+[Task 2] Future Log Return (30s, bps)
+  Pretrained FlowSSM + Ridge | R2: -0.01519 | IC: +0.07042 | RMSE: 4.7734
+  LGB (Causal + FlowSSM)     | R2: -0.02180 | IC: +0.10054 | RMSE: 4.7889
+
+[Task 3] Future Trade Count (5s, log1p)
+  Pretrained FlowSSM + Ridge | R2: +0.44314 | IC: +0.67185 | RMSE: 0.7090
+  LGB (Causal + FlowSSM)     | R2: +0.45660 | IC: +0.67726 | RMSE: 0.7003
+
+[Task 4] Tail Jump Risk (|ret_30s| > 3*vol_300s)
+  Pretrained FlowSSM + LogReg | ROC-AUC: 0.75203
+  LGB (Causal + FlowSSM)     | ROC-AUC: 0.83632
+=== UNSEEN SOLUSDT_2025-01-16 BASELINES ===
+Shard: data/shards_unseen/SOLUSDT_2025-01-16 (n=505,443) | train=70762, val=14754, test=14722 (subsample=5)
+
+[Task 1] Future Realized Volatility (60s, bps)
+  Trivial (EWMA vol_300s)    | R2: -0.35488 | IC: +0.15945 | RMSE: 9.4439
+  LightGBM (20 causal feats) | R2: +0.13841 | IC: +0.37935 | RMSE: 7.5310
+
+[Task 2] Future Log Return (30s, bps)
+  Trivial (Zero-return)      | R2: -0.00165 | IC: +0.00000 | RMSE: 6.5582
+  LightGBM (20 causal feats) | R2: -0.02456 | IC: -0.03109 | RMSE: 6.6328
+
+[Task 3] Future Trade Count (5s, log1p)
+  Trivial (EWMA rate_5s)     | R2: +0.23516 | IC: +0.55602 | RMSE: 0.5303
+  LightGBM (20 causal feats) | R2: +0.39242 | IC: +0.63580 | RMSE: 0.4727
+
+[Task 4] Tail Jump Risk (|ret_30s| > 3*vol_300s)
+  Test positive rate: 0.0000%
+  Skipped AUC (single class in split)
+=== UNSEEN SOLUSDT_2025-01-16 FLOWSSM v3 A40 8H ===
+[Pretrained FlowSSM] Stateful frozen extraction on data/shards_unseen/SOLUSDT_2025-01-16 (n=505,443) using cuda...
+
+[Task 1] Future Realized Volatility (60s, bps)
+  Pretrained FlowSSM + Ridge | R2: +0.11372 | IC: +0.36348 | RMSE: 7.6381
+  LGB (Causal + FlowSSM)     | R2: +0.13603 | IC: +0.38288 | RMSE: 7.5413
+
+[Task 2] Future Log Return (30s, bps)
+  Pretrained FlowSSM + Ridge | R2: -0.10638 | IC: +0.03717 | RMSE: 6.8925
+  LGB (Causal + FlowSSM)     | R2: -0.02390 | IC: -0.02635 | RMSE: 6.6306
+
+[Task 3] Future Trade Count (5s, log1p)
+  Pretrained FlowSSM + Ridge | R2: +0.32228 | IC: +0.60808 | RMSE: 0.4992
+  LGB (Causal + FlowSSM)     | R2: +0.40232 | IC: +0.64260 | RMSE: 0.4688
+
+[Task 4] Tail Jump Risk (|ret_30s| > 3*vol_300s)
+  Skipped AUC (single class in split)
+=== UNSEEN SUIUSDT_2025-01-16 BASELINES ===
+Shard: data/shards_unseen/SUIUSDT_2025-01-16 (n=873,703) | train=122319, val=25802, test=25726 (subsample=5)
+
+[Task 1] Future Realized Volatility (60s, bps)
+  Trivial (EWMA vol_300s)    | R2: +0.00892 | IC: +0.26624 | RMSE: 9.4801
+  LightGBM (20 causal feats) | R2: -0.18755 | IC: +0.27160 | RMSE: 10.3773
+
+[Task 2] Future Log Return (30s, bps)
+  Trivial (Zero-return)      | R2: -0.01040 | IC: +0.00000 | RMSE: 10.0023
+  LightGBM (20 causal feats) | R2: -0.00578 | IC: +0.15016 | RMSE: 9.9794
+
+[Task 3] Future Trade Count (5s, log1p)
+  Trivial (EWMA rate_5s)     | R2: +0.33536 | IC: +0.60531 | RMSE: 0.5861
+  LightGBM (20 causal feats) | R2: +0.43841 | IC: +0.66494 | RMSE: 0.5388
+
+[Task 4] Tail Jump Risk (|ret_30s| > 3*vol_300s)
+  Test positive rate: 0.0000%
+  Skipped AUC (single class in split)
+=== UNSEEN SUIUSDT_2025-01-16 FLOWSSM v3 A40 8H ===
+[Pretrained FlowSSM] Stateful frozen extraction on data/shards_unseen/SUIUSDT_2025-01-16 (n=873,703) using cuda...
+
+[Task 1] Future Realized Volatility (60s, bps)
+  Pretrained FlowSSM + Ridge | R2: +0.19156 | IC: +0.44613 | RMSE: 8.5622
+  LGB (Causal + FlowSSM)     | R2: -0.14301 | IC: +0.28542 | RMSE: 10.1809
+
+[Task 2] Future Log Return (30s, bps)
+  Pretrained FlowSSM + Ridge | R2: -0.05626 | IC: +0.03939 | RMSE: 10.2268
+  LGB (Causal + FlowSSM)     | R2: -0.00922 | IC: +0.14279 | RMSE: 9.9965
+
+[Task 3] Future Trade Count (5s, log1p)
+  Pretrained FlowSSM + Ridge | R2: +0.42156 | IC: +0.67658 | RMSE: 0.5468
+  LGB (Causal + FlowSSM)     | R2: +0.46169 | IC: +0.68160 | RMSE: 0.5275
+
+[Task 4] Tail Jump Risk (|ret_30s| > 3*vol_300s)
+  Skipped AUC (single class in split)
